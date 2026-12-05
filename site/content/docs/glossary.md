@@ -42,8 +42,9 @@ searching for *Ausfallarbeit* finds `QuarterResult`.
 | Einstrahlleistung | `G_i` | `irradiance_kw_m2` |
 | Wechselrichterleistung | `P_WR` | `inverter_kw` |
 | Anlagenfaktor | `AF` | `solar::plant_factor` |
-| marktbedingte Anpassung | `P_mbA,i` | `market_kw` |
-| beanspruchbare Leistung | `P_bean,i` | `available_kw` |
+| marktbedingte Anpassung | `P_mbA,i` | `market_kw`, `Row::market` |
+| beanspruchbare Leistung | `P_bean,i` | `available_kw`, `Row::available` |
+| Ausgleichszeitraum, Rampe | | `Measure::with_ramps` |
 | Nennleistung, installierte Leistung | `P_nenn`, `P_inst` | `rated_kw`, `installed_kw` |
 | geplante Fahrweise | `P_plan,i` | `planned_kw` |
 | letzte vollständig gemessene Viertelstunde | `P_0` | `wind::last_unrestricted` |

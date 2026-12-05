@@ -104,10 +104,15 @@ proptest! {
 // Measure settlement (002-measure-settlement): settle and compare.
 
 use bilarem::limit::Limit;
-use bilarem::settlement::{Plant, Row};
+use bilarem::settlement::{Plant, Reported, Row};
 use bilarem::{Measure, Method, QuarterHour, Restriction, compare, settle};
 
 /// 24 quarter hours from 2026-07-14 08:00 Berlin; the measure is the four from 11:00.
+/// Reported long before any measure of these tests.
+fn early() -> jiff::Timestamp {
+    "2026-07-13T12:00Z".parse().unwrap()
+}
+
 fn grid() -> Vec<QuarterHour> {
     let first: QuarterHour = "2026-07-14T08:00+02:00".parse().unwrap();
     std::iter::successors(Some(first), |q| q.next()).take(24).collect()
@@ -127,14 +132,18 @@ prop_compose! {
         at in 0usize..24, actual in opt(any_dec()), fully in any::<bool>(), restricted in any::<bool>(),
         theo in opt(any_dec()), irr in opt(any_dec()), plan in opt(any_dec()), lim in opt(any_dec()),
         market in opt(any_dec()), avail in opt(any_dec()), factor in opt(any_dec()),
+        market_at in 0usize..24, avail_at in 0usize..24,
     ) -> Row {
+        let at_quarter = |i: usize| grid().into_iter().nth(i).unwrap().start();
         let q = grid().into_iter().nth(at).unwrap();
         Row {
             quarter: q, actual_kw: actual, fully_measured: fully,
             restriction: restricted.then_some(Restriction::Redispatch),
             theoretical_kw: theo, irradiance_kw_m2: irr, planned_kw: plan,
             limit: lim.map(|kw| Limit::Toleration { actual_kw: kw }),
-            market_kw: market, available_kw: avail, wind_bin_factor: factor,
+            market: market.map(|kw| Reported { kw, reported_at: at_quarter(market_at) }),
+            available: avail.map(|kw| Reported { kw, reported_at: at_quarter(avail_at) }),
+            wind_bin_factor: factor,
         }
     }
 }
@@ -156,7 +165,8 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(10_000))]
 
     /// 002-measure-settlement/SR-002 and SC-003: no row set panics; a settlement's total
-    /// is the sum of its rounded quarter hours.
+    /// is the sum of its rounded quarter hours. 004-ramps-and-reports/SR-003: the rows
+    /// carry random report times.
     #[test]
     fn settle_never_panics_and_totals_the_rounded_values(
         rows in proptest::collection::vec(any_row(), 0..40), plant in any_plant(), method in any_method(),
@@ -186,7 +196,7 @@ proptest! {
             .map(|(&q, &a)| Row::new(q).actual(a).theoretical(Decimal::from(vz_theo))).collect();
         rows.extend(quarters.iter().skip(12).zip(&inside).map(|(&q, &(theo, lim, market))| {
             let row = Row::new(q).restricted(Restriction::Redispatch).theoretical(theo).limit(Limit::Toleration { actual_kw: lim });
-            match market { Some(kw) => row.market(kw), None => row }
+            match market { Some(kw) => row.market(kw, early()), None => row }
         }));
         let candidates: Vec<wind::Candidate> = quarters.iter().skip(8).zip(&before)
             .map(|(&quarter, &actual_kw)| wind::Candidate { quarter, actual_kw, theoretical_kw: Decimal::from(vz_theo), fully_measured: true, restriction: None })

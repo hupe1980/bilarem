@@ -194,7 +194,9 @@ fn us1_dispatchable_exact_positive_is_never_above_zero() {
 fn us1_dispatchable_flat_rate_equals_its_rule() {
     let rows = [
         Row::new(qh("2026-07-14T09:45+02:00")).actual(dec!(1200)),
-        Row::new(qh("2026-07-14T10:00+02:00")).available(dec!(1100)).limit(curtailed(dec!(300))),
+        Row::new(qh("2026-07-14T10:00+02:00"))
+            .available(dec!(1100), "2026-07-14T08:00+02:00".parse().unwrap())
+            .limit(curtailed(dec!(300))),
     ];
     let m = measure("2026-07-14T10:00+02:00", "2026-07-14T10:15+02:00", Direction::Negative);
     let s = settle(&m, &Plant::non_fluctuating(dec!(1500)), Method::FlatRate, &rows).unwrap();

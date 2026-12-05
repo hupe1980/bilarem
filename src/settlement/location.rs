@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use rust_decimal::Decimal;
 
-use super::{Issue, IssueKind, SettledQuarter, Settlement, end_label, kwh3};
+use super::{Issue, IssueKind, MeasureLine, SettledQuarter, Settlement, kwh3};
 use crate::error::{Chapter, Error, Result};
 use crate::num;
 use crate::overbuild::{self, Part};
@@ -214,14 +214,7 @@ impl fmt::Display for Location {
             if self.trs.len() == 1 { "" } else { "s" },
             self.connection_kw.normalize()
         )?;
-        writeln!(
-            f,
-            "Measure: {} to {}, {}, {} quarter hours",
-            m.start(),
-            end_label(m),
-            m.direction(),
-            m.len()
-        )?;
+        writeln!(f, "Measure: {}", MeasureLine(m))?;
         for (i, s) in self.trs.iter().enumerate() {
             // The total `settle` gave before the cut; it summed without overflow then.
             let before =

@@ -146,16 +146,21 @@ impl QuarterHour {
     /// Berlin local time with its offset; `sep` between date and time, `seconds` adds
     /// `:00` (RFC 3339).
     pub(crate) fn write_berlin(self, f: &mut impl fmt::Write, sep: char, seconds: bool) -> fmt::Result {
-        let dt = BERLIN.to_datetime(self.0);
-        let secs = BERLIN.to_offset(self.0).seconds();
-        let sign = if secs < 0 { '-' } else { '+' };
-        let abs = secs.unsigned_abs();
-        write!(f, "{}{sep}{:02}:{:02}", dt.date(), dt.hour(), dt.minute())?;
-        if seconds {
-            f.write_str(":00")?;
-        }
-        write!(f, "{sign}{:02}:{:02}", abs / 3600, abs % 3600 / 60)
+        write_berlin(self.0, f, sep, seconds)
     }
+}
+
+/// Any instant in Berlin local time with its offset; `seconds` writes them (RFC 3339).
+pub(crate) fn write_berlin(ts: Timestamp, f: &mut impl fmt::Write, sep: char, seconds: bool) -> fmt::Result {
+    let dt = BERLIN.to_datetime(ts);
+    let secs = BERLIN.to_offset(ts).seconds();
+    let sign = if secs < 0 { '-' } else { '+' };
+    let abs = secs.unsigned_abs();
+    write!(f, "{}{sep}{:02}:{:02}", dt.date(), dt.hour(), dt.minute())?;
+    if seconds {
+        write!(f, ":{:02}", dt.second())?;
+    }
+    write!(f, "{sign}{:02}:{:02}", abs / 3600, abs % 3600 / 60)
 }
 
 impl fmt::Display for QuarterHour {
@@ -188,11 +193,15 @@ impl fmt::Display for Direction {
     }
 }
 
-/// One redispatch measure against a TR: start, exclusive end and direction.
+/// One redispatch measure against a TR: start, exclusive end, direction, and the ramp
+/// quarter hours it caused.
 ///
-/// The anchors of the comparison window: before the measure counts from the quarter hour
-/// in which it begins, after it from the one in which it ends ("beginnt bzw. endet",
-/// 3.2.2.1).
+/// Chapter 3 settles every quarter hour of the balancing period (Ausgleichszeitraum,
+/// chapter 2): the instructed quarter hours plus "durch die Redispatch-Maßnahme
+/// verursachte Rampen vor und nach der Redispatch-Maßnahme". Name the ramps with
+/// [`with_ramps`](Self::with_ramps); [`start`](Self::start), [`len`](Self::len) and
+/// [`quarter_hours`](Self::quarter_hours) then cover them, and the comparison window is
+/// sought outside them ("beginnt bzw. endet", 3.2.2.1).
 ///
 /// ```
 /// use bilarem::{Direction, Measure};
@@ -208,6 +217,8 @@ impl fmt::Display for Direction {
 pub struct Measure {
     start: QuarterHour,
     last: QuarterHour,
+    instructed_start: QuarterHour,
+    instructed_last: QuarterHour,
     direction: Direction,
 }
 
@@ -225,19 +236,69 @@ impl Measure {
             return Err(Error::EmptyMeasure { start, end });
         }
         let last = after.prev().ok_or(Error::TimeOutOfRange)?;
-        Ok(Self { start: first, last, direction })
+        Ok(Self { start: first, last, instructed_start: first, instructed_last: last, direction })
     }
 
-    /// The first quarter hour.
+    /// The same measure with `before` ramp quarter hours ahead of the instruction and
+    /// `after` behind it, as far as the measure caused them (chapter 2; the decision's
+    /// reasons, p. 26: "soweit sie durch die Redispatch-Maßnahme verursacht worden ist").
+    /// A ramp quarter hour is settled like any other: where the plant would have produced
+    /// less anyway, the formula gives no lost energy. Replaces earlier ramps.
+    ///
+    /// ```
+    /// use bilarem::{Direction, Measure};
+    ///
+    /// let m = Measure::new("2026-09-14T12:00Z".parse()?, "2026-09-14T13:00Z".parse()?, Direction::Negative)?
+    ///     .with_ramps(1, 2)?;
+    /// assert_eq!(m.len(), 7);
+    /// assert_eq!(m.start().to_string(), "2026-09-14 13:45+02:00");
+    /// assert_eq!(m.instructed_start().to_string(), "2026-09-14 14:00+02:00");
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// [`Error::TimeOutOfRange`] if a ramp reaches past the representable range.
+    #[doc(alias = "Rampe")]
+    #[doc(alias = "Ausgleichszeitraum")]
+    pub fn with_ramps(self, before: u32, after: u32) -> Result<Self> {
+        let step = |q: QuarterHour, n: u32, f: fn(QuarterHour) -> Option<QuarterHour>| {
+            (0..n).try_fold(q, |q, _| f(q).ok_or(Error::TimeOutOfRange))
+        };
+        Ok(Self {
+            start: step(self.instructed_start, before, QuarterHour::prev)?,
+            last: step(self.instructed_last, after, QuarterHour::next)?,
+            ..self
+        })
+    }
+
+    /// The first quarter hour settled: the first ramp quarter hour, else the instructed
+    /// start.
     #[must_use]
     pub const fn start(&self) -> QuarterHour {
         self.start
     }
 
-    /// The last quarter hour (the one in which the measure ends).
+    /// The last quarter hour settled (the last ramp quarter hour, else the one in which
+    /// the instruction ends).
     #[must_use]
     pub const fn last_quarter_hour(&self) -> QuarterHour {
         self.last
+    }
+
+    /// The first instructed quarter hour: when the measure begins. A market adjustment or
+    /// unavailability reported at or after its start does not count (see
+    /// [`settle`](crate::settle)).
+    #[must_use]
+    pub const fn instructed_start(&self) -> QuarterHour {
+        self.instructed_start
+    }
+
+    /// The ramp quarter hours before and after the instruction.
+    #[must_use]
+    pub fn ramps(&self) -> (u32, u32) {
+        let count = |a: QuarterHour, b: QuarterHour| u32::try_from(a.quarters_until(b)).unwrap_or(0);
+        (count(self.start, self.instructed_start), count(self.instructed_last, self.last))
     }
 
     /// The end instant (exclusive).
@@ -277,20 +338,37 @@ struct RawMeasure {
     start: Timestamp,
     end: Timestamp,
     direction: Direction,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    ramp_before: u32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    ramp_after: u32,
+}
+
+#[cfg(feature = "serde")]
+#[allow(clippy::trivially_copy_pass_by_ref, reason = "serde's skip_serializing_if signature")]
+const fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 #[cfg(feature = "serde")]
 impl TryFrom<RawMeasure> for Measure {
     type Error = Error;
     fn try_from(r: RawMeasure) -> Result<Self> {
-        Self::new(r.start, r.end, r.direction)
+        Self::new(r.start, r.end, r.direction)?.with_ramps(r.ramp_before, r.ramp_after)
     }
 }
 
 #[cfg(feature = "serde")]
 impl From<Measure> for RawMeasure {
     fn from(m: Measure) -> Self {
-        Self { start: m.start.start(), end: m.end(), direction: m.direction }
+        let (ramp_before, ramp_after) = m.ramps();
+        Self {
+            start: m.instructed_start.start(),
+            end: m.instructed_last.end(),
+            direction: m.direction,
+            ramp_before,
+            ramp_after,
+        }
     }
 }
 

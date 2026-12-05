@@ -43,7 +43,7 @@ have:
 | `irradiance(kw_m2)` | `G_i` | solar exact and simplified: inside, and for day candidates |
 | `planned(kw)` | `P_plan,i` | non-fluctuating exact: inside |
 | `limit(Limit)` | how `P_lim,i` is set | every method: inside |
-| `market(kw)`, `available(kw)` | `P_mbA,i`, `P_bean,i` | optional bounds |
+| `market(kw, reported_at)`, `available(kw, reported_at)` | `P_mbA,i`, `P_bean,i`, and when the grid operator received them | optional bounds; only if reported before the measure began |
 | `wind_bin_factor(f)` | `KF_Bin` | Wind-Bin: inside |
 
 Outside the measure a missing value only means the row is not a candidate. Inside it, a
@@ -92,6 +92,28 @@ theoretical_kw; 2026-07-14 10:15+02:00 has no row. Remedy: …`.
 
 When no window or day exists, `settle` returns the rule's error with the remedy the text
 offers, never a partial result.
+
+## Ramps
+
+A measure is settled over its balancing period: the instructed quarter hours plus the
+ramps it caused before and after (BilAReM 2). Name them:
+`Measure::new(start, end, direction)?.with_ramps(1, 1)?`. Each ramp quarter hour needs a
+row with its limit, like an instructed one, and the comparison window is sought outside
+the ramps. A ramp the plant would have run anyway costs nothing: the formula gives 0.
+
+## Late reports
+
+A market adjustment or unavailability counts only if it reached the grid operator before
+the measure began (`measure.instructed_start()`), so each is set with the time it was
+reported. A later one is not applied: the energy stays lost energy, `settlement.ignored()`
+lists it, and the trace prints it:
+
+```text
+Not applied, reported after the measure began: P_mbA 1000 kW in 2026-07-14 10:15+02:00, reported 2026-07-14 10:15:00+02:00
+```
+
+The cut-off comes from the BK8-26-001-A draft (2.5) and the Rahmendokument (6.1.5), both
+drafts; bilarem applies it in both balancing models.
 
 ## Which method
 

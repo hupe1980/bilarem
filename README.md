@@ -98,7 +98,7 @@ cargo add bilarem --features serde   # Serialize/Deserialize on inputs and resul
 
 | BilAReM | Rule | In bilarem |
 |---|---|---|
-| 3, 6.4.3 | One measure of one TR: settle, trace, CSV, reconcile, clearing threshold | [`settlement`](https://docs.rs/bilarem/latest/bilarem/settlement/) |
+| 2, 3, 6.4.3 | One measure of one TR, ramps included: settle, trace, CSV, reconcile, clearing threshold | [`settlement`](https://docs.rs/bilarem/latest/bilarem/settlement/) |
 | 3.4 | Every TR behind one grid location, capped at the connection | [`settle_location`](https://docs.rs/bilarem/latest/bilarem/fn.settle_location.html) |
 | 2, 2.1.3, 2.3.2 | Balancing models, financial correction, assignment notice | [`balancing`](https://docs.rs/bilarem/latest/bilarem/balancing/) |
 | 3, 3.1 | Sign convention, the limit `P_lim` | [`Direction`], [`limit`](https://docs.rs/bilarem/latest/bilarem/limit/) |

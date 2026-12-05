@@ -1,6 +1,6 @@
 [package]
 name = "bilarem"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 # MSRV: the oldest rustc the whole suite passes on (CI `msrv` job reads this line).
 # Floor: edition 2024 and jiff 1.1 need 1.85.

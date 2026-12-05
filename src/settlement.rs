@@ -34,6 +34,7 @@ mod location;
 use core::fmt;
 use std::collections::BTreeMap;
 
+use jiff::Timestamp;
 use jiff::civil::Date;
 use rust_decimal::Decimal;
 
@@ -168,10 +169,11 @@ pub struct Row {
     pub planned_kw: Option<Decimal>,
     /// How `P_lim,i` is determined (inside the measure).
     pub limit: Option<Limit>,
-    /// `P_mbA,i`: a market-driven adjustment, kW (fluctuating plants).
-    pub market_kw: Option<Decimal>,
-    /// `P_bean,i`: available power, kW.
-    pub available_kw: Option<Decimal>,
+    /// `P_mbA,i`: a market-driven adjustment (fluctuating plants), with when it was
+    /// reported.
+    pub market: Option<Reported>,
+    /// `P_bean,i`: available power after an unavailability, with when it was reported.
+    pub available: Option<Reported>,
     /// `KF_Bin`: the Wind-Bin factor of this quarter hour (Wind-Bin method).
     pub wind_bin_factor: Option<Decimal>,
 }
@@ -189,8 +191,8 @@ impl Row {
             irradiance_kw_m2: None,
             planned_kw: None,
             limit: None,
-            market_kw: None,
-            available_kw: None,
+            market: None,
+            available: None,
             wind_bin_factor: None,
         }
     }
@@ -245,17 +247,19 @@ impl Row {
         self
     }
 
-    /// A market-driven adjustment, kW.
+    /// A market-driven adjustment `P_mbA,i`, kW, reported to the grid operator at
+    /// `reported_at`. It counts only if reported before the measure began.
     #[must_use]
-    pub const fn market(mut self, kw: Decimal) -> Self {
-        self.market_kw = Some(kw);
+    pub const fn market(mut self, kw: Decimal, reported_at: Timestamp) -> Self {
+        self.market = Some(Reported { kw, reported_at });
         self
     }
 
-    /// Available power, kW.
+    /// Available power `P_bean,i` after an unavailability, kW, reported at
+    /// `reported_at`. It counts only if reported before the measure began.
     #[must_use]
-    pub const fn available(mut self, kw: Decimal) -> Self {
-        self.available_kw = Some(kw);
+    pub const fn available(mut self, kw: Decimal, reported_at: Timestamp) -> Self {
+        self.available = Some(Reported { kw, reported_at });
         self
     }
 
@@ -265,6 +269,29 @@ impl Row {
         self.wind_bin_factor = Some(factor);
         self
     }
+}
+
+/// A value reported to the grid operator, and when.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Reported {
+    /// The value, kW.
+    pub kw: Decimal,
+    /// When it reached the grid operator.
+    pub reported_at: Timestamp,
+}
+
+/// A market adjustment or unavailability that `settle` did not apply because it was
+/// reported at or after the start of the measure: the energy stays lost energy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct Ignored {
+    /// The quarter hour.
+    pub quarter: QuarterHour,
+    /// `"market"` (`P_mbA,i`) or `"available"` (`P_bean,i`), as the [`Row`] field.
+    pub field: &'static str,
+    /// What was reported, and when.
+    pub value: Reported,
 }
 
 /// One problem with the rows.
@@ -391,6 +418,7 @@ pub struct Settlement {
     quarters: Vec<SettledQuarter>,
     total_kwh: Decimal,
     connection_kw: Option<Decimal>,
+    ignored: Vec<Ignored>,
 }
 
 impl Settlement {
@@ -437,6 +465,13 @@ impl Settlement {
         self.total_kwh
     }
 
+    /// Market adjustments and unavailabilities reported too late to count, in quarter-hour
+    /// order.
+    #[must_use]
+    pub fn ignored(&self) -> &[Ignored] {
+        &self.ignored
+    }
+
     /// The connection capacity `P_anschl` the settlement was capped at, kW, if it went
     /// through [`settle_location`].
     #[must_use]
@@ -457,16 +492,12 @@ impl fmt::Display for Settlement {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let m = &self.measure;
         writeln!(f, "Lost energy of one {} TR, {} ({})", self.plant.kind, self.method, self.chapter)?;
-        writeln!(
-            f,
-            "Measure: {} to {}, {}, {} quarter hours",
-            m.start(),
-            end_label(m),
-            m.direction(),
-            m.len()
-        )?;
+        writeln!(f, "Measure: {}", MeasureLine(m))?;
         writeln!(f, "Basis: {}", self.basis)?;
         writeln!(f, "Rule set: {}", self.rule_set())?;
+        for i in &self.ignored {
+            writeln!(f, "Not applied, reported after the measure began: {i}")?;
+        }
         if let Some(kw) = self.connection_kw {
             writeln!(
                 f,
@@ -501,6 +532,28 @@ impl fmt::Display for Settlement {
     }
 }
 
+/// `start to end, direction, n quarter hours` and the ramps, if any.
+pub(crate) struct MeasureLine<'a>(pub(crate) &'a Measure);
+
+impl fmt::Display for MeasureLine<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let m = self.0;
+        write!(f, "{} to {}, {}, {} quarter hours", m.start(), end_label(m), m.direction(), m.len())?;
+        match m.ramps() {
+            (0, 0) => Ok(()),
+            (before, after) => write!(f, " incl. ramps: {before} before, {after} after"),
+        }
+    }
+}
+
+impl fmt::Display for Ignored {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let symbol = if self.field == "market" { "P_mbA" } else { "P_bean" };
+        write!(f, "{symbol} {} kW in {}, reported ", self.value.kw.normalize(), self.quarter)?;
+        crate::time::write_berlin(self.value.reported_at, f, ' ', true)
+    }
+}
+
 /// The measure's end as a quarter-hour label; the end is exclusive.
 fn end_label(m: &Measure) -> String {
     QuarterHour::new(m.end()).map_or_else(|_| m.end().to_string(), |q| q.to_string())
@@ -532,6 +585,15 @@ pub(crate) fn kwh3(kwh: Decimal) -> String {
 /// actual value. `P_inst` (flat-rate) is the plant's installed capacity, `P_nenn` its
 /// rated power. Rows are taken in any order; a market adjustment on a non-fluctuating
 /// row is ignored, as its rules have none.
+///
+/// **Ramps** the measure caused are settled like its instructed quarter hours: name them
+/// with [`Measure::with_ramps`].
+///
+/// **Late reports**: a market adjustment or unavailability counts only if it reached the
+/// grid operator before the measure began ([`Measure::instructed_start`]); otherwise the
+/// energy stays lost energy and the value is listed in [`Settlement::ignored`]
+/// (BK8-26-001-A draft, 2.5; Rahmendokument 6.1.5; both drafts). The same cut-off
+/// applies in the planned-value model.
 ///
 /// The wind and solar formulas are written for curtailment (`max{0; …}`); a positive
 /// measure on a wind or solar TR settles to 0 kWh per quarter hour, as the text's clamp
@@ -585,6 +647,10 @@ pub fn settle(measure: &Measure, plant: &Plant, method: Method, rows: &[Row]) ->
     };
 
     let direction = measure.direction();
+    let cutoff = measure.instructed_start().start();
+    let uses_market = plant.kind.is_fluctuating();
+    let uses_available = !(plant.kind == PlantKind::NonFluctuating && method == Method::Exact);
+    let mut ignored = Vec::new();
     let mut quarters = Vec::with_capacity(measure.len());
     for quarter in measure.quarter_hours() {
         // `index` checked every measure quarter hour and value; a gap here is a bug of
@@ -595,20 +661,30 @@ pub fn settle(measure: &Measure, plant: &Plant, method: Method, rows: &[Row]) ->
         };
         let limit_kw =
             row.limit.ok_or_else(|| missing(quarter, IssueKind::MissingValue("limit")))?.value_kw(direction);
+        let mut timely = |value: Option<Reported>, field, used: bool| {
+            let value = value.filter(|_| used)?;
+            if value.reported_at < cutoff {
+                return Some(value.kw);
+            }
+            ignored.push(Ignored { quarter, field, value });
+            None
+        };
+        let market_kw = timely(row.market, "market", uses_market);
+        let available_kw = timely(row.available, "available", uses_available);
         let result = match &basis {
             Basis::Window(window) => wind::exact(&wind::ExactInputs {
                 theoretical_kw: need(row.theoretical_kw, "theoretical_kw")?,
                 correction: window.into(),
-                market_kw: row.market_kw,
-                available_kw: row.available_kw,
+                market_kw,
+                available_kw,
                 limit_kw,
                 rated_kw: plant.rated_kw,
             })?,
             Basis::WindBin => wind::exact(&wind::ExactInputs {
                 theoretical_kw: need(row.theoretical_kw, "theoretical_kw")?,
                 correction: wind::Correction::Bin(need(row.wind_bin_factor, "wind_bin_factor")?),
-                market_kw: row.market_kw,
-                available_kw: row.available_kw,
+                market_kw,
+                available_kw,
                 limit_kw,
                 rated_kw: plant.rated_kw,
             })?,
@@ -616,8 +692,8 @@ pub fn settle(measure: &Measure, plant: &Plant, method: Method, rows: &[Row]) ->
                 irradiance_kw_m2: need(row.irradiance_kw_m2, "irradiance_kw_m2")?,
                 reference: day.into(),
                 inverter_kw: need(inverter_kw, "inverter_kw")?,
-                market_kw: row.market_kw,
-                available_kw: row.available_kw,
+                market_kw,
+                available_kw,
                 limit_kw,
                 rated_kw: plant.rated_kw,
             })?,
@@ -625,19 +701,19 @@ pub fn settle(measure: &Measure, plant: &Plant, method: Method, rows: &[Row]) ->
                 quarter,
                 installed_kw: plant.installed_kw,
                 inverter_kw: need(inverter_kw, "inverter_kw")?,
-                market_kw: row.market_kw,
-                available_kw: row.available_kw,
+                market_kw,
+                available_kw,
                 limit_kw,
             })?,
             Basis::Plan => dispatchable::exact(need(row.planned_kw, "planned_kw")?, limit_kw, direction)?,
             Basis::LastUnrestricted(p0) if plant.kind == PlantKind::NonFluctuating => {
-                dispatchable::flat_rate(p0.actual_kw, row.available_kw, limit_kw, direction)?
+                dispatchable::flat_rate(p0.actual_kw, available_kw, limit_kw, direction)?
             }
             Basis::LastUnrestricted(p0) => wind::flat_rate(&wind::FlatRateInputs {
                 last_unrestricted_kw: p0.actual_kw,
                 installed_kw: plant.installed_kw,
-                market_kw: row.market_kw,
-                available_kw: row.available_kw,
+                market_kw,
+                available_kw,
                 limit_kw,
             })?,
         };
@@ -653,6 +729,7 @@ pub fn settle(measure: &Measure, plant: &Plant, method: Method, rows: &[Row]) ->
         quarters,
         total_kwh,
         connection_kw: None,
+        ignored,
     })
 }
 

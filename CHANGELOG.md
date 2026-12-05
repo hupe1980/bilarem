@@ -4,6 +4,22 @@ All notable changes to this crate. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.2.0 (2026-12-05)
+
+### Added
+
+- **Ramps** (2, 3): `Measure::with_ramps(before, after)` settles the ramp quarter hours a
+  measure caused with it; `Measure::instructed_start`, `Measure::ramps`. The trace names
+  them.
+- **Report times**: `Row::market(kw, reported_at)` and `Row::available(kw, reported_at)`.
+  `settle` does not apply a value reported at or after the measure began and lists it in
+  `Settlement::ignored()` and the trace (BK8-26-001-A draft 2.5, Rahmendokument 6.1.5).
+
+### Changed
+
+- `Row::market_kw` and `Row::available_kw` are now `Row::market` and `Row::available`
+  of type `Reported { kw, reported_at }`.
+
 ## 0.1.0 (2026-12-05)
 
 The settlement engine: the rules of BilAReM (BNetzA BK6-23-241, 7 May 2026) as exact,

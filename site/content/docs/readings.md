@@ -31,6 +31,10 @@ where they might differ, and why bilarem reads the text as it does.
 | Rounding | none in the rules; `round_kwh` to 3 decimals of kWh, half away from zero, at the edge | the text names no precision; the metering series carry 3 decimals |
 | Working day | the market-communication definition (BK6-24-174) | BilAReM does not define it; the Redispatch 2.0 process documents quote that definition |
 | Flat-rate end after metering starts (3.2.1) | three months from the first metered day (§§ 187, 188 BGB), then the next 31 December | "mit einer Frist von drei Monaten zum Ablauf des nächsten 31.12." |
+| Do ramp quarter hours have lost energy? | **yes**, those the measure caused (`Measure::with_ramps`) | chapter 2's balancing period includes "durch die Redispatch-Maßnahme verursachte Rampen", and 2.1.3 needs lost energy "für jede Viertelstunde des Ausgleichszeitraums"; the reasons (p. 26) limit it to ramps the measure caused, which the formula's clamp already handles |
+| Market adjustments and unavailabilities reported after the measure began | **not applied**; the energy stays lost energy | BK8-26-001-A draft, 2.5: counted only "sofern sie vor Beginn der Redispatch-Maßnahme an den Netzbetreiber gemeldet wurden"; Rahmendokument 6.1.5: late data "werden … grundsätzlich nicht herangezogen". BilAReM sets no deadline; both sources are drafts |
+| When does the measure begin, for that cut-off? | the first **instructed** quarter hour, not the first ramp quarter hour | the drafts speak of the measure, which the instruction defines; ramps follow from it |
+| The cut-off in the planned-value model | the same | the BK8 draft covers the forecast model only; no document names another deadline |
 
 ## Errors in the text
 
