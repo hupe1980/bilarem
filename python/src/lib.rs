@@ -1,6 +1,6 @@
 //! The Python package `bilarem`: `settle` and `compare` over the case format of the
 //! `bilarem` command (<https://hupe1980.github.io/bilarem/docs/data/>), with `Decimal` and
-//! `datetime` in and out. The stubs are `bilarem.pyi`.
+//! `datetime` in and out. The package and its stubs are `python/bilarem`.
 
 use bilarem::settlement::{
     CLEARING_THRESHOLD_KWH, Comparison as Compared, CsvProblem as Problem, Dialect, Difference as Diff,
@@ -592,7 +592,7 @@ fn error(py: Python<'_>, e: &bilarem::Error) -> PyErr {
 
 /// Lost energy (Ausfallarbeit) of Redispatch 2.0 after BilAReM (BNetzA BK6-23-241).
 #[pymodule]
-#[pyo3(name = "bilarem")]
+#[pyo3(name = "_native")]
 fn python_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     let py = m.py();
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;

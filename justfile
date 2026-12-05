@@ -58,12 +58,12 @@ test:
 # 🐍 The Python package: built into target/python, linted, typed, its stubs and docs tested
 python:
     uv venv -q --allow-existing --python 3.11 target/python
-    VIRTUAL_ENV=target/python uv pip install -q --group python/pyproject.toml:dev
-    VIRTUAL_ENV=target/python target/python/bin/maturin develop -q --uv --locked -m python/Cargo.toml
-    cd python && ../target/python/bin/ruff format --check . && ../target/python/bin/ruff check .
-    cd python && ../target/python/bin/mypy tests bilarem.pyi
-    cd python && ../target/python/bin/python -m mypy.stubtest bilarem --allowlist stubtest-allowlist.txt
-    cd python && ../target/python/bin/pytest -q
+    VIRTUAL_ENV=target/python uv pip install -q --group pyproject.toml:dev
+    VIRTUAL_ENV=target/python target/python/bin/maturin develop -q --uv --locked
+    target/python/bin/ruff format --check python && target/python/bin/ruff check python
+    target/python/bin/mypy python/bilarem python/tests
+    target/python/bin/python -m mypy.stubtest bilarem
+    target/python/bin/pytest -q
 
 # 🧮 The independent recomputation (constitution IV): Python `decimal` from the text's formulas
 oracle:

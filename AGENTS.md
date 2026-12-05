@@ -8,7 +8,7 @@ Guidance for coding agents (and people) working in this repository.
 BK6-23-241) as exact, total functions, and a measure settled in one call. The library has
 no I/O and no clock. Around it: the `bilarem` command (`src/bin`, feature `cli`), the
 site's calculator (`web/`, the library compiled to WebAssembly) and the Python package
-(`python/`, PyO3; stubs in `python/bilarem.pyi`). The weather and physics
+(`python/`, PyO3; package and stubs in `python/bilarem`). The weather and physics
 behind `P_theo` and `G_i` are the `renewables` crate's; message exchange is mako's.
 
 ## Commands

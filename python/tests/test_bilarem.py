@@ -14,11 +14,10 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import bilarem
 import pandas as pd
 import polars as pl
 import pytest
-
-import bilarem
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "examples" / "data"
@@ -255,5 +254,3 @@ def test_the_package_is_the_crate() -> None:
     cargo = tomllib.loads((ROOT / "Cargo.toml").read_text())
     assert bilarem.__version__ == cargo["workspace"]["package"]["version"]
     assert bilarem.CLEARING_THRESHOLD_KWH == Decimal(100)
-    for name in ("LICENSE-MIT", "LICENSE-APACHE"):
-        assert (ROOT / "python" / name).read_bytes() == (ROOT / name).read_bytes()

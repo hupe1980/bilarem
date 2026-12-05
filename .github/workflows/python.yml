@@ -4,7 +4,7 @@ name: Python
 on:
   push:
     branches: [main]
-    paths: ['python/**', 'src/**', 'Cargo.toml', 'Cargo.lock', '.github/workflows/python.yml']
+    paths: ['python/**', 'src/**', 'Cargo.toml', 'Cargo.lock', 'pyproject.toml', '.github/workflows/python.yml']
   workflow_dispatch:
   workflow_call:
 
@@ -45,7 +45,7 @@ jobs:
           command: build
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
-          args: --release --locked --manifest-path python/Cargo.toml --out dist
+          args: --release --locked --out dist
       - name: Test the wheel
         if: matrix.test
         run: |
@@ -66,7 +66,7 @@ jobs:
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           command: sdist
-          args: --manifest-path python/Cargo.toml --out dist
+          args: --out dist
       - name: The sdist builds
         run: python3 -m pip wheel --no-deps -w built dist/*.tar.gz && ls built
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

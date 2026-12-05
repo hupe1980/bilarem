@@ -7,10 +7,9 @@ name = "bilarem"
 # From Cargo.toml: the crate's version.
 dynamic = ["version"]
 description = "Redispatch 2.0 lost energy (Ausfallarbeit) after BilAReM (BNetzA BK6-23-241), exact and cited"
-readme = "README.md"
+readme = "python/README.md"
 requires-python = ">=3.11"
 license = "MIT OR Apache-2.0"
-# Copies of the repository's; a test keeps them equal.
 license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
 keywords = ["redispatch", "bilarem", "ausfallarbeit", "energy", "settlement"]
 classifiers = [
@@ -33,11 +32,13 @@ Repository = "https://github.com/hupe1980/bilarem"
 Changelog = "https://github.com/hupe1980/bilarem/blob/main/CHANGELOG.md"
 
 [tool.maturin]
-module-name = "bilarem"
+manifest-path = "python/Cargo.toml"
+python-source = "python"
+module-name = "bilarem._native"
 features = ["pyo3/extension-module"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["python/tests"]
 addopts = "--strict-markers --strict-config"
 filterwarnings = ["error"]
 
