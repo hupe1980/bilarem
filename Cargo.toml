@@ -1,0 +1,20 @@
+[package]
+name = "bilarem"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.85"
+description = "Redispatch 2.0 settlement for Rust (BilAReM, BNetzA BK6-23-241): lost energy, balancing models and deadlines; starting with the effective dates"
+documentation = "https://docs.rs/bilarem"
+repository = "https://github.com/hupe1980/bilarem"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+keywords = ["redispatch", "bilarem", "ausfallarbeit", "energy", "germany"]
+categories = ["science", "date-and-time", "no-std"]
+include = ["/src", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+
+# No dependencies, on purpose.
+[dependencies]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
