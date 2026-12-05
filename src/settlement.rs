@@ -30,6 +30,7 @@
 mod compare;
 mod csv;
 mod location;
+mod read;
 
 use core::fmt;
 use std::collections::BTreeMap;
@@ -41,6 +42,7 @@ use rust_decimal::Decimal;
 pub use self::compare::{CLEARING_THRESHOLD_KWH, Comparison, Difference, compare};
 pub use self::csv::Dialect;
 pub use self::location::{Location, LocationQuarter, settle_location};
+pub use self::read::{CsvProblem, lost_energy_from_csv, rows_from_csv};
 use crate::error::{Chapter, Error, Result};
 use crate::limit::Limit;
 use crate::method::Method;
@@ -62,6 +64,7 @@ use crate::{dispatchable, solar, wind};
 #[doc(alias = "technische Ressource")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "RawPlant", into = "RawPlant"))]
 pub struct Plant {
     kind: PlantKind,
     rated_kw: Decimal,
@@ -128,6 +131,95 @@ impl Plant {
     }
 }
 
+/// A plant as JSON: `installed_kw` only where it differs from `rated_kw`, `inverter_kw`
+/// only for solar.
+#[cfg(feature = "serde")]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawPlant {
+    kind: PlantKind,
+    rated_kw: Decimal,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    installed_kw: Option<Decimal>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    inverter_kw: Option<Decimal>,
+}
+
+#[cfg(feature = "serde")]
+impl TryFrom<RawPlant> for Plant {
+    type Error = &'static str;
+
+    fn try_from(r: RawPlant) -> core::result::Result<Self, Self::Error> {
+        let plant = match (r.kind, r.inverter_kw) {
+            (PlantKind::Solar, Some(inverter_kw)) => Self::solar(r.rated_kw, inverter_kw),
+            (PlantKind::Solar, None) => return Err("a solar plant needs inverter_kw"),
+            (_, Some(_)) => return Err("inverter_kw is for solar plants only"),
+            (PlantKind::WindOnshore, None) => Self::wind_onshore(r.rated_kw),
+            (PlantKind::WindOffshore, None) => Self::wind_offshore(r.rated_kw),
+            (PlantKind::NonFluctuating, None) => Self::non_fluctuating(r.rated_kw),
+        };
+        match r.installed_kw {
+            Some(kw) if r.kind == PlantKind::Solar && kw != r.rated_kw => {
+                Err("a solar plant's installed_kw is its rated_kw")
+            }
+            Some(kw) => Ok(plant.with_installed_kw(kw)),
+            None => Ok(plant),
+        }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl From<Plant> for RawPlant {
+    fn from(p: Plant) -> Self {
+        Self {
+            kind: p.kind,
+            rated_kw: p.rated_kw,
+            installed_kw: (p.installed_kw != p.rated_kw).then_some(p.installed_kw),
+            inverter_kw: p.inverter_kw,
+        }
+    }
+}
+
+/// Everything [`settle`] needs, as one value: the data contract's JSON shape (feature
+/// `serde`).
+///
+/// ```json
+/// {
+///   "measure": {"start": "2026-07-14T10:00+02:00", "end": "2026-07-14T11:00+02:00", "direction": "negative"},
+///   "plant": {"kind": "wind_onshore", "rated_kw": "3000"},
+///   "method": "simplified",
+///   "rows": [{"quarter": "2026-07-14T09:00+02:00", "actual_kw": "900", "theoretical_kw": "1000"}]
+/// }
+/// ```
+///
+/// Rows may also come from CSV ([`rows_from_csv`]); `rows` is then left out.
+#[doc(alias = "Fall")]
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Case {
+    /// The measure.
+    pub measure: Measure,
+    /// The TR.
+    pub plant: Plant,
+    /// The method that applies.
+    pub method: Method,
+    /// The rows.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub rows: Vec<Row>,
+}
+
+impl Case {
+    /// [`settle`] this case.
+    ///
+    /// # Errors
+    ///
+    /// As [`settle`].
+    pub fn settle(&self) -> Result<Settlement> {
+        settle(&self.measure, &self.plant, self.method, &self.rows)
+    }
+}
+
 /// One quarter hour of a TR's data, around or inside the measure.
 ///
 /// Build it with the setters; set what you have. Outside the measure a row is a
@@ -146,19 +238,20 @@ impl Plant {
 ///     .actual(dec!(600))
 ///     .theoretical(dec!(2000))
 ///     .limit(Limit::Request { actual_kw: dec!(600), instructed_kw: dec!(600) });
-/// assert!(row.fully_measured);
+/// assert!(!row.partly_measured);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Row {
     /// The quarter hour.
     pub quarter: QuarterHour,
     /// `P_ist,i`: measured mean, kW; `None` if not measured.
     pub actual_kw: Option<Decimal>,
-    /// Whether the actual value is a full measurement (not a substitute or partial).
+    /// The actual value is a substitute or covers part of the quarter hour only.
     #[cfg_attr(feature = "serde", serde(default))]
-    pub fully_measured: bool,
+    pub partly_measured: bool,
     /// Why the TR could not feed in without restriction, if it could not.
     pub restriction: Option<Restriction>,
     /// `P_theo,i`: theoretical output, kW (wind).
@@ -185,7 +278,7 @@ impl Row {
         Self {
             quarter,
             actual_kw: None,
-            fully_measured: false,
+            partly_measured: false,
             restriction: None,
             theoretical_kw: None,
             irradiance_kw_m2: None,
@@ -201,14 +294,13 @@ impl Row {
     #[must_use]
     pub const fn actual(mut self, kw: Decimal) -> Self {
         self.actual_kw = Some(kw);
-        self.fully_measured = true;
         self
     }
 
     /// Mark the actual value as not fully measured (substitute value, partial interval).
     #[must_use]
     pub const fn partly_measured(mut self) -> Self {
-        self.fully_measured = false;
+        self.partly_measured = true;
         self
     }
 
@@ -274,6 +366,7 @@ impl Row {
 /// A value reported to the grid operator, and when.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Reported {
     /// The value, kW.
     pub kw: Decimal,
@@ -819,7 +912,7 @@ fn wind_candidate(r: &Row) -> Option<wind::Candidate> {
         quarter: r.quarter,
         actual_kw: r.actual_kw?,
         theoretical_kw: r.theoretical_kw?,
-        fully_measured: r.fully_measured,
+        fully_measured: !r.partly_measured,
         restriction: r.restriction,
     })
 }
@@ -829,7 +922,7 @@ fn p0_candidate(r: &Row) -> Option<wind::Candidate> {
         quarter: r.quarter,
         actual_kw: r.actual_kw?,
         theoretical_kw: Decimal::ZERO,
-        fully_measured: r.fully_measured,
+        fully_measured: !r.partly_measured,
         restriction: r.restriction,
     })
 }

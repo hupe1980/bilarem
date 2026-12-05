@@ -60,6 +60,9 @@ Total                                                               1297.500
 
 `compare(&settlement, &their_values)` lists where the other party's numbers differ, with
 the term that decided yours, and whether the 100 kWh clearing threshold is reached.
+Without Rust, the same comes from files: the `bilarem` command and the
+[browser calculator](https://hupe1980.github.io/bilarem/calculator/) read a JSON case
+and the CSV German Excel saves.
 `settle_location` caps every TR behind one grid connection (3.4). Each rule is also a
 plain function (`wind::exact`, `method::check`, …) for one quarter hour or one decision.
 
@@ -85,7 +88,7 @@ plain function (`wind::exact`, `method::check`, …) for one quarter hour or one
   Europe/Berlin (92- and 100-quarter-hour days included), the solar plant factor in UTC+1
   all year, as the text requires.
 - **Small.** Two runtime dependencies (`rust_decimal`, `jiff`), no I/O, no clock, no
-  async; compiles to WebAssembly.
+  async; compiles to WebAssembly, which is how the calculator runs in the browser.
 
 ## Install
 
@@ -94,12 +97,28 @@ cargo add bilarem
 cargo add bilarem --features serde   # Serialize/Deserialize on inputs and results
 ```
 
+The command, to settle and compare from files:
+
+```sh
+brew install hupe1980/tap/bilarem         # macOS and Linux
+cargo install bilarem --features cli      # anywhere Rust runs
+
+bilarem settle case.json --rows rows.csv --csv-de > ausfallarbeit.csv
+bilarem compare case.json theirs.csv --rows rows.csv   # exit 1 if they differ
+```
+
+The files are described in
+[Files, command line and calculator](https://hupe1980.github.io/bilarem/docs/data/);
+[`examples/data`](https://github.com/hupe1980/bilarem/tree/main/examples/data) holds the
+example above.
+
 ## What is covered
 
 | BilAReM | Rule | In bilarem |
 |---|---|---|
 | 2, 3, 6.4.3 | One measure of one TR, ramps included: settle, trace, CSV, reconcile, clearing threshold | [`settlement`](https://docs.rs/bilarem/latest/bilarem/settlement/) |
 | 3.4 | Every TR behind one grid location, capped at the connection | [`settle_location`](https://docs.rs/bilarem/latest/bilarem/fn.settle_location.html) |
+| | Rows and the other party's values from CSV, the case as JSON | [`rows_from_csv`](https://docs.rs/bilarem/latest/bilarem/settlement/fn.rows_from_csv.html), [`Case`](https://docs.rs/bilarem/latest/bilarem/struct.Case.html) |
 | 2, 2.1.3, 2.3.2 | Balancing models, financial correction, assignment notice | [`balancing`](https://docs.rs/bilarem/latest/bilarem/balancing/) |
 | 3, 3.1 | Sign convention, the limit `P_lim` | [`Direction`], [`limit`](https://docs.rs/bilarem/latest/bilarem/limit/) |
 | 3.2.1, 3.2.3.1, 3.3 | Which method applies on a day, elections | [`method`](https://docs.rs/bilarem/latest/bilarem/method/) |

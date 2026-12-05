@@ -1,0 +1,5 @@
+{
+  "measure": {"start": "2026-07-14T10:00+02:00", "end": "2026-07-14T11:00+02:00", "direction": "negative"},
+  "plant": {"kind": "wind_onshore", "rated_kw": "3000"},
+  "method": "simplified"
+}

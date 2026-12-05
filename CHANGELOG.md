@@ -4,6 +4,28 @@ All notable changes to this crate. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.0 (2026-12-05)
+
+### Added
+
+- **Files** (`rows_from_csv`, `lost_energy_from_csv`): rows and the other party's lost
+  energy from CSV, as German Excel saves it or with commas; every problem in one
+  `Error::Csv`. `settle`'s own CSV reads back.
+- **Berlin local times**: `QuarterHour` parses `2026-07-14 10:00` and `14.07.2026 10:00`;
+  a time in the repeated or skipped hour is `Error::LocalTime`.
+- **`Case`**: measure, plant, method and rows as one JSON value (feature `serde`).
+- **The `bilarem` command** (feature `cli`, Homebrew `hupe1980/tap/bilarem`):
+  `bilarem settle` and `bilarem compare` from files.
+- **A calculator** on the site: the library compiled to WebAssembly, in the browser.
+
+### Changed
+
+- `Row::fully_measured` is now `Row::partly_measured`, default `false`, so a row read
+  from JSON or CSV with an actual value is fully measured unless marked.
+- JSON: unknown fields are refused; `Plant` writes `installed_kw` only where it differs
+  from `rated_kw`, and `inverter_kw` only for solar.
+- Unparsable time text is `Error::NotATime`, not `Error::TimeOutOfRange`.
+
 ## 0.2.0 (2026-12-05)
 
 ### Added

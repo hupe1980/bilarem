@@ -1,0 +1,9 @@
+quarter,actual_kw,restriction,theoretical_kw,limit,instructed_kw
+2026-07-14 09:00,900,,1000,,
+2026-07-14 09:15,900,,1000,,
+2026-07-14 09:30,900,,1000,,
+2026-07-14 09:45,900,,1000,,
+2026-07-14 10:00,600,redispatch,2000,request,600
+2026-07-14 10:15,600,redispatch,2100,request,600
+2026-07-14 10:30,600,redispatch,3500,request,600
+2026-07-14 10:45,600,redispatch,1000,request,600

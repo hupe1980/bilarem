@@ -45,7 +45,7 @@ fn rows_read_from_json_and_settlements_write_their_total() {
     use bilarem::{Direction, Measure, Method, settle};
     let rows: Vec<Row> = serde_json::from_str(
         r#"[
-            {"quarter": "2026-07-14T09:45+02:00", "actual_kw": "500", "fully_measured": true},
+            {"quarter": "2026-07-14T09:45+02:00", "actual_kw": "500"},
             {"quarter": "2026-07-14T10:00+02:00", "limit": {"case": "reference_profile", "instructed_kw": "300"}}
         ]"#,
     )

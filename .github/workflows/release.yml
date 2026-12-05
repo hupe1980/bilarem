@@ -57,3 +57,113 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         run: cargo publish --locked
+
+  # The `bilarem` command for GitHub Releases and Homebrew.
+  build:
+    name: Build (${{ matrix.target }})
+    needs: ci
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin, artifact: bilarem-darwin-aarch64 }
+          - { os: macos-latest, target: x86_64-apple-darwin, artifact: bilarem-darwin-x86_64 }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, artifact: bilarem-linux-x86_64 }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, artifact: bilarem-linux-aarch64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install musl-tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --locked --release --features cli --bin bilarem --target ${{ matrix.target }}
+      - name: Package
+        run: |
+          mkdir dist
+          cp "target/${{ matrix.target }}/release/bilarem" "dist/${{ matrix.artifact }}"
+          tar -czf "${{ matrix.artifact }}.tar.gz" -C dist "${{ matrix.artifact }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.tar.gz
+
+  release:
+    name: GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: bilarem-*
+          merge-multiple: true
+      # Plain file names, so `sha256sum -c checksums.txt` works next to the downloads.
+      - run: sha256sum bilarem-*.tar.gz > checksums.txt && cat checksums.txt
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            bilarem-*.tar.gz checksums.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checksums
+          path: checksums.txt
+
+  # Formula/bilarem.rb in hupe1980/homebrew-tap. Needs the environment `homebrew` with
+  # HOMEBREW_APP_ID and HOMEBREW_APP_PRIVATE_KEY: a GitHub App installed on the tap only,
+  # with contents: write.
+  tap:
+    name: Homebrew tap
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    environment: homebrew
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: checksums
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        id: app-token
+        with:
+          app-id: ${{ secrets.HOMEBREW_APP_ID }}
+          private-key: ${{ secrets.HOMEBREW_APP_PRIVATE_KEY }}
+          owner: hupe1980
+          repositories: homebrew-tap
+          permission-contents: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: hupe1980/homebrew-tap
+          token: ${{ steps.app-token.outputs.token }}
+          path: tap
+          persist-credentials: true
+      - name: Update the formula
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p tap/Formula
+          packaging/homebrew/formula.sh "$version" checksums.txt > tap/Formula/bilarem.rb
+          cd tap
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "bilarem release"
+            git config user.email "bilarem-release@users.noreply.github.com"
+            git add Formula/bilarem.rb
+            git commit -m "bilarem $version"
+            git push
+          fi
+
+  # The published formula installs and passes its own test.
+  brew:
+    name: Homebrew install
+    needs: tap
+    runs-on: macos-latest
+    steps:
+      - run: |
+          brew install hupe1980/tap/bilarem
+          brew test bilarem
+          [ "$(bilarem --version)" = "bilarem ${GITHUB_REF_NAME#v}" ]

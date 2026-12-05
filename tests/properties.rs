@@ -4,6 +4,7 @@
 #![allow(clippy::arithmetic_side_effects, reason = "test arithmetic on bounded values")]
 
 use bilarem::overbuild::{self, Part};
+use bilarem::settlement::{Dialect, lost_energy_from_csv, rows_from_csv};
 use bilarem::split::{self, SplitKey};
 use bilarem::wind::{self, Correction};
 use bilarem::{Direction, dispatchable, round_kwh, solar};
@@ -137,7 +138,7 @@ prop_compose! {
         let at_quarter = |i: usize| grid().into_iter().nth(i).unwrap().start();
         let q = grid().into_iter().nth(at).unwrap();
         Row {
-            quarter: q, actual_kw: actual, fully_measured: fully,
+            quarter: q, actual_kw: actual, partly_measured: !fully,
             restriction: restricted.then_some(Restriction::Redispatch),
             theoretical_kw: theo, irradiance_kw_m2: irr, planned_kw: plan,
             limit: lim.map(|kw| Limit::Toleration { actual_kw: kw }),
@@ -180,8 +181,29 @@ proptest! {
                 theirs.into_iter().map(|(i, v)| (grid().into_iter().nth(i).unwrap(), v)).collect();
             let _ = compare(&s, &theirs);
             let _ = s.to_string();
-            let _ = s.to_csv(bilarem::settlement::Dialect::German);
+            // 005-data-contract SC-002: our CSV reads back as the values we sent.
+            for dialect in [Dialect::English, Dialect::German] {
+                let back = lost_energy_from_csv(&s.to_csv(dialect)).unwrap();
+                prop_assert!(compare(&s, &back).unwrap().agrees());
+            }
         }
+    }
+
+    /// 005-data-contract/SR-004: the CSV readers never panic, on noise or on a valid
+    /// header with arbitrary fields.
+    #[test]
+    fn csv_readers_never_panic(
+        noise in "[a-z_;,.:+0-9 TZ\"\r\n\u{feff}-]{0,300}",
+        cells in proptest::collection::vec("[a-z_0-9.,:+ -]{0,24}", 0..60),
+    ) {
+        let _ = rows_from_csv(&noise);
+        let _ = lost_energy_from_csv(&noise);
+        let header = "quarter,actual_kw,partly_measured,restriction,theoretical_kw,limit,instructed_kw,market_kw,market_reported_at";
+        let body: Vec<String> = cells.chunks(9).map(|c| c.join(",")).collect();
+        let text = format!("{header}\n{}", body.join("\n"));
+        let _ = rows_from_csv(&text);
+        let _ = rows_from_csv(&text.replace(',', ";"));
+        let _ = lost_energy_from_csv(&format!("quarter,kwh\n{}", body.join("\n")));
     }
 
     /// SC-002: wind simplified through settle equals wind::exact with the same window.

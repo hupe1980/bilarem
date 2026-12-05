@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{% block head %}{% endblock head %}
 {%- if page -%}{%- set current = page -%}{%- elif section -%}{%- set current = section -%}{%- endif -%}
 {%- if current -%}
   {%- set page_title = current.title | default(value=config.title) -%}
@@ -85,6 +86,7 @@
   </a>
   <nav aria-label="Main">
     <a href="{{ get_url(path='@/docs/_index.md') }}"{% if current and "/docs" in current.path %} aria-current="true"{% endif %}>Docs</a>
+    <a href="{{ get_url(path='@/calculator.md') }}"{% if current and current.path == "/calculator/" %} aria-current="true"{% endif %}>Calculator</a>
     <a href="{{ config.extra.api_docs }}">API</a>
     <a href="{{ config.extra.crate }}">crates.io</a>
     <a href="{{ config.extra.repo }}">GitHub</a>

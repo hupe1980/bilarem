@@ -8,7 +8,8 @@
     every quarter hour under the Bundesnetzagentur's BilAReM rules, in force since
     1 July 2026. Settle a measure in one call, send a trace the other party can check,
     and find the quarter hours where your numbers differ. Exact decimals, no panics, and
-    every number names the term and the chapter that produced it.
+    every number names the term and the chapter that produced it. No Rust? The same
+    from a CSV, on the command line or in the browser.
   </p>
   <ul class="badges" aria-label="Facts">
     <li class="chip">Wind · Wind-Bin · Solar · Dispatchable</li>
@@ -18,10 +19,12 @@
   </ul>
   <div class="cta">
     <a class="btn primary" href="{{ get_url(path='@/docs/getting-started.md') }}">Get started</a>
+    <a class="btn" href="{{ get_url(path='@/calculator.md') }}">Try the calculator</a>
     <a class="btn" href="{{ get_url(path='@/docs/_index.md') }}">Read the guides</a>
     <a class="btn" href="{{ config.extra.api_docs }}">API reference</a>
   </div>
-<pre class="install"><code>cargo add bilarem</code></pre>
+<pre class="install"><code>cargo add bilarem
+brew install hupe1980/tap/bilarem</code></pre>
 </section>
 
 <section class="band">
@@ -57,6 +60,11 @@
       <h3>Reconcile with the other party</h3>
       <p><code>compare</code> rounds both sides alike and lists the quarter hours that differ, with the term that decided yours, and those only one side has. It says whether the difference reaches the 100&nbsp;kWh clearing threshold.</p>
       <p><a href="{{ get_url(path='@/docs/reconciliation.md') }}">Reconciliation →</a></p>
+    </article>
+    <article>
+      <h3>From Excel, without Rust</h3>
+      <p>Rows from the CSV German Excel saves, the other party's values from their export. The <code>bilarem</code> command settles and compares from files; the calculator does it in your browser, with nothing sent anywhere.</p>
+      <p><a href="{{ get_url(path='@/docs/data.md') }}">Files, command line and calculator →</a></p>
     </article>
     <article>
       <h3>Every rule of chapter 3</h3>
@@ -103,6 +111,10 @@
     <p>Grid operators (ANB/VNB/ÜNB) settling Redispatch 2.0, plant operators and direct marketers checking what they are paid, and software vendors building either side. It is a library: you bring the measurements, it brings the rules.</p>
   </details>
   <details>
+    <summary>Can I use it without writing Rust?</summary>
+    <p>Yes. Save the quarter hours from Excel as CSV, and settle them in the <a href="{{ get_url(path='@/calculator.md') }}">calculator</a>, which runs in your browser and sends nothing, or with the <code>bilarem</code> command (<code>brew install hupe1980/tap/bilarem</code>). Both compare with the other party's CSV too.</p>
+  </details>
+  <details>
     <summary>Does it exchange Redispatch 2.0 messages?</summary>
     <p>No. bilarem computes; the market communication (Abruf, Aktivierung, MSCONS series) and the weather models behind the theoretical output belong to the systems around it.</p>
   </details>
@@ -134,6 +146,7 @@
   "@type": "FAQPage",
   "mainEntity": [
     { "@type": "Question", "name": "Who is bilarem for?", "acceptedAnswer": { "@type": "Answer", "text": "Grid operators settling Redispatch 2.0, plant operators and direct marketers checking what they are paid, and software vendors building either side." } },
+    { "@type": "Question", "name": "Can I settle Redispatch lost energy without writing Rust?", "acceptedAnswer": { "@type": "Answer", "text": "Yes: save the quarter hours from Excel as CSV and settle them in the bilarem calculator in the browser, which sends nothing, or with the bilarem command line tool; both compare with the other party's CSV." } },
     { "@type": "Question", "name": "Does bilarem exchange Redispatch 2.0 messages?", "acceptedAnswer": { "@type": "Answer", "text": "No. bilarem computes lost energy; market communication and weather models belong to the systems around it." } },
     { "@type": "Question", "name": "How does bilarem round lost energy?", "acceptedAnswer": { "@type": "Answer", "text": "Once per quarter hour, to 3 decimals of kWh, half away from zero, after the overbuild cap; a settlement's total sums the rounded values. The rules themselves never round." } },
     { "@type": "Question", "name": "How do I reconcile Redispatch lost energy with the plant operator?", "acceptedAnswer": { "@type": "Answer", "text": "Pass their quarter-hour values to compare: both sides are rounded alike, and every differing or one-sided quarter hour is listed with the term that decided yours." } },

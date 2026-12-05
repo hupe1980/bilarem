@@ -37,7 +37,7 @@ have:
 | Setter | Value | Needed |
 |---|---|---|
 | `actual(kw)` | measured mean `P_ist,i`, fully measured | candidates for the basis |
-| `partly_measured()` | the actual value is a substitute or partial | excludes it from a wind window and from `P_0` |
+| `partly_measured()` | the actual value is a substitute or partial (field `partly_measured`) | excludes it from a wind window and from `P_0` |
 | `restricted(r)` | why the TR could not feed in freely | excludes it; `Restriction::Redispatch` also marks a solar measure day |
 | `theoretical(kw)` | `P_theo,i` | wind: inside the measure, and for window candidates |
 | `irradiance(kw_m2)` | `G_i` | solar exact and simplified: inside, and for day candidates |
@@ -156,8 +156,9 @@ Viertelstunde;Bindender Term;Wert kW;P_lim kW;Kappung kWh;Ausfallarbeit kWh
 2026-07-14T10:45:00+02:00;corrected_theoretical;900;600;0,000;75,000
 ```
 
-With the `serde` feature, rows deserialize from JSON and a settlement serializes with
-every term.
+Rows also read from the CSV German Excel saves (`rows_from_csv`), and with the `serde`
+feature a whole case reads from JSON and a settlement serializes with every term: see
+[Files, command line and calculator](@/docs/data.md).
 
 ## Several TRs behind one connection
 

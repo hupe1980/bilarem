@@ -5,7 +5,7 @@ use core::fmt;
 use core::str::FromStr;
 
 use jiff::civil::{Date, DateTime};
-use jiff::tz::{self, TimeZone};
+use jiff::tz::{self, AmbiguousOffset, TimeZone};
 use jiff::{SignedDuration, Timestamp};
 
 use crate::error::{Error, Result};
@@ -135,11 +135,51 @@ impl From<QuarterHour> for Timestamp {
 impl FromStr for QuarterHour {
     type Err = Error;
 
-    /// RFC 3339 with an offset (`Z`, `+01:00`, `+02:00`).
+    /// RFC 3339 with an offset (`2026-07-14T10:00+02:00`, `…Z`), or Berlin local time
+    /// (`2026-07-14 10:00`, `14.07.2026 10:00`).
+    ///
+    /// ```
+    /// use bilarem::{Error, QuarterHour};
+    ///
+    /// let q: QuarterHour = "14.07.2026 10:00".parse()?;
+    /// assert_eq!(q, "2026-07-14T08:00Z".parse()?);
+    /// // 02:30 on 25 October 2026 happens twice in Berlin: write the offset.
+    /// assert!(matches!("2026-10-25 02:30".parse::<QuarterHour>(), Err(Error::LocalTime { repeated: true, .. })));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
     fn from_str(s: &str) -> Result<Self> {
-        let ts: Timestamp = s.parse().map_err(|_| Error::TimeOutOfRange)?;
-        Self::new(ts)
+        Self::new(parse_instant(s)?)
     }
+}
+
+/// An instant from RFC 3339 with an offset, or from Berlin local time
+/// (`YYYY-MM-DD HH:MM[:SS]`, `DD.MM.YYYY HH:MM[:SS]`).
+///
+/// # Errors
+///
+/// [`Error::NotATime`] for anything else; [`Error::LocalTime`] for a local time that
+/// occurs twice (end of summer time) or not at all (its start).
+pub(crate) fn parse_instant(s: &str) -> Result<Timestamp> {
+    let s = s.trim();
+    if let Ok(ts) = s.parse::<Timestamp>() {
+        return Ok(ts);
+    }
+    let local = local_datetime(s).ok_or(Error::NotATime)?;
+    match BERLIN.to_ambiguous_timestamp(local).offset() {
+        AmbiguousOffset::Unambiguous { offset } => {
+            offset.to_timestamp(local).map_err(|_| Error::TimeOutOfRange)
+        }
+        AmbiguousOffset::Fold { .. } => Err(Error::LocalTime { local, repeated: true }),
+        AmbiguousOffset::Gap { .. } => Err(Error::LocalTime { local, repeated: false }),
+    }
+}
+
+/// `YYYY-MM-DD HH:MM[:SS]` (or with `T`) and `DD.MM.YYYY HH:MM[:SS]`, without offset.
+fn local_datetime(s: &str) -> Option<DateTime> {
+    if let Ok(dt) = s.parse::<DateTime>() {
+        return Some(dt);
+    }
+    ["%d.%m.%Y %H:%M:%S", "%d.%m.%Y %H:%M"].iter().find_map(|f| DateTime::strptime(f, s).ok())
 }
 
 impl QuarterHour {
@@ -334,6 +374,7 @@ impl Measure {
 
 #[cfg(feature = "serde")]
 #[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawMeasure {
     start: Timestamp,
     end: Timestamp,

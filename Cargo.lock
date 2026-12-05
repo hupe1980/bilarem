@@ -16,12 +16,21 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "bilarem"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "jiff",
  "proptest",
  "rust_decimal",
  "rust_decimal_macros",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "bilarem-web"
+version = "0.0.0"
+dependencies = [
+ "bilarem",
  "serde",
  "serde_json",
 ]

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block head %}
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<script src="{{ get_url(path='calculator.js', trailing_slash=false) }}" defer></script>
+{% endblock head %}
+{% block content %}
+<div class="calc">
+  <h1>{{ page.title }}</h1>
+  <p class="lede">Lost energy of one TR for one measure, after BilAReM, with the bilarem
+  library running in this page. Your data stays on your computer: the page sends nothing
+  and works offline once loaded.</p>
+
+  <form id="calc" novalidate>
+    <fieldset>
+      <legend>Plant</legend>
+      <label>Kind
+        <select name="kind">
+          <option value="wind_onshore">Onshore wind</option>
+          <option value="wind_offshore">Offshore wind</option>
+          <option value="solar">Solar</option>
+          <option value="non_fluctuating">Non-fluctuating</option>
+        </select>
+      </label>
+      <label>Rated power kW <small>P_nenn; P_inst for solar</small><input name="rated_kw" inputmode="decimal" required></label>
+      <label>Installed capacity kW <small>if it differs</small><input name="installed_kw" inputmode="decimal"></label>
+      <label class="solar-only">Inverter power kW <small>P_WR</small><input name="inverter_kw" inputmode="decimal"></label>
+      <label>Method
+        <select name="method">
+          <option value="exact">Exact (Spitzabrechnung)</option>
+          <option value="simplified">Simplified (vereinfachte Spitzabrechnung)</option>
+          <option value="flat_rate">Flat-rate (Pauschal-Abrechnung)</option>
+          <option value="wind_bin">Wind-Bin</option>
+        </select>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Measure</legend>
+      <label>Start <small>Berlin time</small><input name="start" placeholder="14.07.2026 10:00" required></label>
+      <label>End <small>exclusive</small><input name="end" placeholder="14.07.2026 11:00" required></label>
+      <label>Direction
+        <select name="direction">
+          <option value="negative">Negative (curtailment)</option>
+          <option value="positive">Positive (increase)</option>
+        </select>
+      </label>
+      <label>Ramp quarter hours before<input name="ramp_before" type="number" min="0" value="0"></label>
+      <label>Ramp quarter hours after<input name="ramp_after" type="number" min="0" value="0"></label>
+    </fieldset>
+
+    <fieldset class="wide">
+      <legend>Quarter hours</legend>
+      <p class="hint">One line per quarter hour around and inside the measure, with a header
+      naming the columns: <code>quarter</code>, <code>actual_kw</code>, <code>theoretical_kw</code>,
+      <code>restriction</code>, <code>limit</code>, <code>instructed_kw</code>, …
+      (<a href="{{ get_url(path='@/docs/data.md') }}">all columns</a>). Commas, or semicolons
+      and decimal commas as German Excel saves them.</p>
+      <label>Rows CSV<textarea name="rows_csv" rows="10" spellcheck="false" required></textarea></label>
+      <label class="file">or open a file <input type="file" accept=".csv,text/csv,text/plain" data-target="rows_csv"></label>
+      <label>Their values CSV <small>optional: the other party's lost energy per quarter hour</small><textarea name="theirs_csv" rows="5" spellcheck="false"></textarea></label>
+      <label class="file">or open a file <input type="file" accept=".csv,text/csv,text/plain" data-target="theirs_csv"></label>
+    </fieldset>
+
+    <div class="cta">
+      <button class="btn primary" type="submit">Settle</button>
+      <button class="btn" type="button" id="example">Load the README example</button>
+    </div>
+  </form>
+
+  <p id="status" class="status" role="status" aria-live="polite">Loading the calculator …</p>
+  <section id="result" hidden>
+    <h2>Settlement <span id="total"></span></h2>
+    <pre id="trace"></pre>
+    <p class="cta">
+      <a class="btn" id="csv-german" download="ausfallarbeit.csv">CSV for German Excel</a>
+      <a class="btn" id="csv-english" download="lost-energy.csv">CSV (English)</a>
+    </p>
+    <div id="comparison-block" hidden>
+      <h2>Comparison</h2>
+      <pre id="comparison"></pre>
+    </div>
+  </section>
+  <p class="fine">The same results come from the library (<code>settle</code>,
+  <code>compare</code>) and from the command line:
+  <code>cargo install bilarem --features cli</code>, then
+  <code>bilarem settle case.json --rows rows.csv</code>.</p>
+</div>
+{% endblock content %}

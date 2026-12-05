@@ -4,11 +4,11 @@
 use core::fmt;
 
 use jiff::Timestamp;
-use jiff::civil::Date;
+use jiff::civil::{Date, DateTime};
 use rust_decimal::Decimal;
 
 use crate::method::Method;
-use crate::settlement::Issue;
+use crate::settlement::{CsvProblem, Issue};
 use crate::time::QuarterHour;
 
 /// A chapter of BilAReM (BNetzA BK6-23-241, Anlage), e.g. `3.2.2.1`.
@@ -267,6 +267,21 @@ pub enum Error {
         /// The problems.
         issues: Vec<Issue>,
     },
+    /// Text that is neither RFC 3339 with an offset nor a Berlin local time.
+    NotATime,
+    /// A Berlin local time that occurs twice (the hour repeated at the end of summer
+    /// time) or not at all (the hour skipped at its start).
+    LocalTime {
+        /// The local time.
+        local: DateTime,
+        /// `true` if it occurs twice, `false` if not at all.
+        repeated: bool,
+    },
+    /// CSV text that cannot be read: every problem, in order, at most 100.
+    Csv {
+        /// The problems.
+        problems: Vec<CsvProblem>,
+    },
     /// Settlements that cannot be capped together at one grid location (3.4).
     NotOneLocation {
         /// The settlement at fault, by position (0 for an empty list).
@@ -306,6 +321,9 @@ impl Error {
             | Self::DuplicateQuarterHour { .. }
             | Self::NoSamples
             | Self::NoWorkingDay { .. }
+            | Self::NotATime
+            | Self::LocalTime { .. }
+            | Self::Csv { .. }
             | Self::Rows { .. } => return None,
         })
     }
@@ -365,6 +383,17 @@ impl Error {
             Self::NoWeights => "pass weights that sum to more than zero",
             Self::Rows { .. } => {
                 "supply the rows and values listed; outside the measure a missing value only removes a candidate"
+            }
+            Self::NotATime => {
+                "write RFC 3339 with the offset (2026-07-14T10:00+02:00) or Berlin local time \
+                 (2026-07-14 10:00 or 14.07.2026 10:00)"
+            }
+            Self::LocalTime { .. } => {
+                "write the instant with its offset: +02:00 in summer time, +01:00 in winter time"
+            }
+            Self::Csv { .. } => {
+                "fix the fields listed: the header names the columns; numbers have a decimal point, \
+                 or a decimal comma in a semicolon file, and no thousands separator"
             }
             Self::NotOneLocation { .. } => {
                 "pass the uncapped settlements of one measure for every TR behind the grid location"
@@ -475,6 +504,26 @@ impl Error {
                 for (i, issue) in issues.iter().enumerate() {
                     f.write_str(if i == 0 { ": " } else { "; " })?;
                     write!(f, "{issue}")?;
+                }
+                Ok(())
+            }
+            Self::NotATime => f.write_str("not a time"),
+            Self::LocalTime { local, repeated: true } => {
+                write!(f, "{local} occurs twice in Berlin (end of summer time)")
+            }
+            Self::LocalTime { local, repeated: false } => {
+                write!(f, "{local} does not exist in Berlin (start of summer time)")
+            }
+            Self::Csv { problems } => {
+                write!(
+                    f,
+                    "{} problem{} in the CSV",
+                    problems.len(),
+                    if problems.len() == 1 { "" } else { "s" }
+                )?;
+                for (i, problem) in problems.iter().enumerate() {
+                    f.write_str(if i == 0 { ": " } else { "; " })?;
+                    write!(f, "{problem}")?;
                 }
                 Ok(())
             }

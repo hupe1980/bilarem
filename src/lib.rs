@@ -26,7 +26,7 @@ pub use method::Method;
 pub use num::round_kwh;
 pub use result::{Binding, QuarterResult, Term};
 pub use rule_set::RuleSet;
-pub use settlement::{Location, Plant, Row, Settlement, compare, settle, settle_location};
+pub use settlement::{Case, Location, Plant, Row, Settlement, compare, settle, settle_location};
 pub use time::{Direction, Measure, PlantKind, QuarterHour, Restriction};
 
 /// The site's examples compile and pass: every Rust block of `site/content` is a doctest.
@@ -41,6 +41,7 @@ mod site {
         Home => "_index.md",
         GettingStarted => "docs/getting-started.md",
         Settlement => "docs/settlement.md",
+        Data => "docs/data.md",
         Reconciliation => "docs/reconciliation.md",
         Time => "docs/time.md",
         LostEnergy => "docs/lost-energy.md",

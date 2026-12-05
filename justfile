@@ -27,12 +27,14 @@ fmt-check:
 lint:
     cargo clippy --lib -- -D warnings
     cargo clippy --lib --all-features -- -D warnings
-    cargo clippy --all-targets --all-features -- -D warnings
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
 
 # 🧪 Tests with no and with all features, incl. doctests
 test:
     cargo test
     cargo test --all-features
+    cargo build --locked -p bilarem-web --target wasm32-unknown-unknown --profile wasm
+    BILAREM_WASM={{ justfile_directory() }}/target/wasm32-unknown-unknown/wasm/bilarem_web.wasm cargo test -p bilarem-web
 
 # 🧮 The independent recomputation (constitution IV): Python `decimal` from the text's formulas
 oracle:
@@ -42,9 +44,14 @@ oracle:
 doc:
     RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
 
-# 🕸️ The browser target compiles
+# 🕸️ The browser target compiles, and the calculator's module builds
 wasm:
     cargo check --lib --all-features --target wasm32-unknown-unknown
+    cargo build --locked -p bilarem-web --target wasm32-unknown-unknown --profile wasm
+
+# 🧮 The calculator's module, into the site
+calculator: wasm
+    cp target/wasm32-unknown-unknown/wasm/bilarem_web.wasm site/static/bilarem.wasm
 
 # 📦 Dry-run the crates.io package
 package:
@@ -59,7 +66,7 @@ msrv:
     RUSTUP_TOOLCHAIN={{ msrv }} cargo test --all-features
 
 # 🌐 Serve the documentation site locally (needs `zola`)
-site:
+site: calculator
     zola --root site serve
 
 # 🌐 Build the site and validate every internal link

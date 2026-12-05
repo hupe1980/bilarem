@@ -13,7 +13,7 @@ explain what the type signatures cannot: the background of each rule, the text b
 and the decisions where the text leaves room. The complete API is on
 [docs.rs/bilarem](https://docs.rs/bilarem).
 
-**Start** with the first settlement of a measure. **Concepts** are the four ideas the rest
+**Start** with the first settlement of a measure, or settle from files without Rust. **Concepts** are the four ideas the rest
 rests on: time, the shape of every formula, results and errors, and which method applies.
 **Rules** walk through chapter 3 by plant type. **Process** covers balancing and deadlines.
 **Reference** holds the readings, the design and the vocabulary.

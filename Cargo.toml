@@ -1,6 +1,6 @@
 [package]
 name = "bilarem"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 # MSRV: the oldest rustc the whole suite passes on (CI `msrv` job reads this line).
 # Floor: edition 2024 and jiff 1.1 need 1.85.
@@ -15,7 +15,7 @@ keywords = ["redispatch", "bilarem", "ausfallarbeit", "energy", "germany"]
 categories = ["science", "date-and-time", "finance"]
 include = ["/src", "/tests", "/examples", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
-# Two runtime dependencies; `serde` only behind its feature.
+# Two runtime dependencies; `serde` and `serde_json` only behind features.
 [dependencies]
 # Exact decimals; no default features (they are serde + std, and features unify
 # across the consumer's graph). Every operation goes through `checked_*`.
@@ -23,11 +23,18 @@ rust_decimal = { version = "1.43", default-features = false, features = ["std"] 
 # `static` compiles Europe/Berlin in (`tz::get!`): no host database, no failure path.
 jiff = { version = "1.1", default-features = false, features = ["std", "static"] }
 serde = { version = "1.0.221", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
 
 [features]
 default = []
 # Serialize the value types and results. No feature changes a number.
 serde = ["dep:serde", "jiff/serde", "rust_decimal/serde-str"]
+# The `bilarem` command: settle and compare from files.
+cli = ["serde", "dep:serde_json"]
+
+[[bin]]
+name = "bilarem"
+required-features = ["cli"]
 
 [package.metadata.docs.rs]
 all-features = true
@@ -55,5 +62,16 @@ unimplemented = "deny"
 [profile.dev.package."*"]
 opt-level = 2
 
-# Own workspace root, so cargo does not walk up to a parent workspace.
+# Own workspace root, so cargo does not walk up to a parent workspace. `web` is the
+# site's calculator (not published).
 [workspace]
+members = ["web"]
+
+# The calculator's module: small over fast.
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
