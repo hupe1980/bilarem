@@ -4,6 +4,7 @@
 > production use.
 
 [![crates.io](https://img.shields.io/crates/v/bilarem.svg)](https://crates.io/crates/bilarem)
+[![PyPI](https://img.shields.io/pypi/v/bilarem.svg)](https://pypi.org/project/bilarem/)
 [![docs.rs](https://img.shields.io/docsrs/bilarem)](https://docs.rs/bilarem)
 [![CI](https://github.com/hupe1980/bilarem/actions/workflows/ci.yml/badge.svg)](https://github.com/hupe1980/bilarem/actions/workflows/ci.yml)
 [![MSRV 1.85](https://img.shields.io/badge/MSRV-1.85-informational)](https://blog.rust-lang.org/2025/02/20/Rust-1.85.0.html)
@@ -63,7 +64,8 @@ Total                                                               1297.500
 
 `compare(&settlement, &their_values)` lists where the other party's numbers differ, with
 the term that decided yours, and whether the 100 kWh clearing threshold is reached.
-Without Rust, the same comes from files: the `bilarem` command and the
+Without Rust, the same comes from [Python](https://hupe1980.github.io/bilarem/docs/python/)
+(`pip install bilarem`), and from files: the `bilarem` command and the
 [browser calculator](https://hupe1980.github.io/bilarem/calculator/) read a JSON case
 and the CSV German Excel saves.
 `settle_location` caps every TR behind one grid connection (3.4). Each rule is also a
@@ -98,6 +100,13 @@ plain function (`wind::exact`, `method::check`, …) for one quarter hour or one
 ```sh
 cargo add bilarem
 cargo add bilarem --features serde   # Serialize/Deserialize on inputs and results
+```
+
+Python, with `Decimal` and `datetime` in and out, and rows from CSV, pandas or polars
+([Python](https://hupe1980.github.io/bilarem/docs/python/)):
+
+```sh
+pip install bilarem
 ```
 
 The command, to settle and compare from files:

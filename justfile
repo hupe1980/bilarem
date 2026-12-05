@@ -19,6 +19,7 @@ doctor:
     need cargo "command -v cargo" "https://rustup.rs"
     need "wasm32 target" "rustup target list --installed | grep -qx wasm32-unknown-unknown" "rustup target add wasm32-unknown-unknown"
     need cargo-deny "command -v cargo-deny" "cargo install cargo-deny"
+    need uv "command -v uv" "https://docs.astral.sh/uv (for just python)"
     need python3 "command -v python3" "your package manager (the oracle needs only the standard library)"
     need "MSRV {{ msrv }}" "rustup toolchain list | grep -q '^{{ msrv }}'" "rustup toolchain install {{ msrv }} (for just msrv)"
     need zola "command -v zola" "https://www.getzola.org (for just site)"
@@ -30,7 +31,7 @@ demo:
     -cargo run -q --features cli -- compare examples/data/case.json examples/data/theirs.csv --rows examples/data/rows.csv
 
 # ✅ The CI gate, exactly — CI's `gate` job runs `just ci`
-ci: fmt-check lint test oracle doc wasm package deny
+ci: fmt-check lint test python oracle doc wasm package deny
     @echo "✅ all checks passed"
 
 # 🎨 Format
@@ -53,6 +54,16 @@ test:
     cargo test --all-features
     cargo build --locked -p bilarem-web --target wasm32-unknown-unknown --profile wasm
     BILAREM_WASM={{ justfile_directory() }}/target/wasm32-unknown-unknown/wasm/bilarem_web.wasm cargo test -p bilarem-web
+
+# 🐍 The Python package: built into target/python, linted, typed, its stubs and docs tested
+python:
+    uv venv -q --allow-existing --python 3.11 target/python
+    VIRTUAL_ENV=target/python uv pip install -q --group python/pyproject.toml:dev
+    VIRTUAL_ENV=target/python target/python/bin/maturin develop -q --uv --locked -m python/Cargo.toml
+    cd python && ../target/python/bin/ruff format --check . && ../target/python/bin/ruff check .
+    cd python && ../target/python/bin/mypy tests bilarem.pyi
+    cd python && ../target/python/bin/python -m mypy.stubtest bilarem --allowlist stubtest-allowlist.txt
+    cd python && ../target/python/bin/pytest -q
 
 # 🧮 The independent recomputation (constitution IV): Python `decimal` from the text's formulas
 oracle:

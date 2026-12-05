@@ -6,8 +6,9 @@ Guidance for coding agents (and people) working in this repository.
 
 `bilarem`: lost energy (Ausfallarbeit) of Redispatch 2.0 after BilAReM (BNetzA
 BK6-23-241) as exact, total functions, and a measure settled in one call. The library has
-no I/O and no clock. Around it: the `bilarem` command (`src/bin`, feature `cli`) and the
-site's calculator (`web/`, the library compiled to WebAssembly). The weather and physics
+no I/O and no clock. Around it: the `bilarem` command (`src/bin`, feature `cli`), the
+site's calculator (`web/`, the library compiled to WebAssembly) and the Python package
+(`python/`, PyO3; stubs in `python/bilarem.pyi`). The weather and physics
 behind `P_theo` and `G_i` are the `renewables` crate's; message exchange is mako's.
 
 ## Commands
@@ -16,10 +17,11 @@ behind `P_theo` and `G_i` are the `renewables` crate's; message exchange is mako
 |---|---|
 | `just doctor` | lists missing tools with the command that installs them |
 | `just demo` | settles and compares the README example from `examples/data` |
-| `just test` | all tests with and without features, the calculator module included |
+| `just test` | all Rust tests with and without features, the calculator module included |
+| `just python` | builds the Python package into `target/python`; ruff, mypy, stubtest, pytest (needs `uv`) |
 | `just lint` | clippy with warnings denied, the library's purity rules included |
 | `just fmt` | formats |
-| `just ci` | everything CI gates on: fmt, lint, test, oracle, docs, wasm, package, deny |
+| `just ci` | everything CI gates on: fmt, lint, test, python, oracle, docs, wasm, package, deny |
 | `just msrv` | the suite on Rust 1.85 |
 | `just mutants -f <file>` | mutation testing of a file; excluded mutants and why in `.cargo/mutants.toml` |
 | `just site` | builds the calculator and serves the site (needs `zola`) |
@@ -37,7 +39,8 @@ behind `P_theo` and `G_i` are the `renewables` crate's; message exchange is mako
   (`clippy.toml`). Time enters as instants; Berlin is compiled in.
 - **Tested before claimed.** A rule has worked cases (`tests/worked_cases.rs`), the
   oracle (`tests/oracle/oracle.py`, Python `decimal`, written from the text) and
-  properties. Every example on the site is a doctest (`src/lib.rs`, `mod site`).
+  properties. Every example on the site is a doctest (`src/lib.rs`, `mod site`); the
+  Python ones run in `python/tests`.
 - **English names, German aliases.** Identifiers are English; every German term is a
   `#[doc(alias)]` and in the glossary (`src/glossary.rs`, `site/content/docs/glossary.md`).
 - **Errors explain.** An `Error` carries its data, names the chapter and states the remedy;

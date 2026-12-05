@@ -1,0 +1,259 @@
+"""The Python package against the example files, the documentation and the crate."""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import tomllib
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import polars as pl
+import pytest
+
+import bilarem
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA = ROOT / "examples" / "data"
+CASE: dict[str, Any] = json.loads((DATA / "case.json").read_text())
+ROWS = (DATA / "rows.csv").read_text()
+THEIRS = (DATA / "theirs.csv").read_text()
+BERLIN = ZoneInfo("Europe/Berlin")
+
+
+@pytest.fixture(scope="module")
+def ours() -> bilarem.Settlement:
+    return bilarem.settle(CASE, ROWS)
+
+
+def python_blocks(path: Path) -> list[str]:
+    return re.findall(r"```python\n(.*?)```", path.read_text(), re.S)
+
+
+DOCS = [ROOT / "python" / "README.md", ROOT / "site" / "content" / "docs" / "python.md"]
+
+
+@pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
+def test_every_python_example_in_the_docs_runs(doc: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(DATA)
+    blocks = python_blocks(doc)
+    assert blocks
+    scope: dict[str, Any] = {}
+    for block in blocks:
+        exec(compile(block, str(doc), "exec"), scope)
+
+
+def test_the_example_files_settle_and_compare_as_the_command_does(ours: bilarem.Settlement) -> None:
+    assert ours.total_kwh == Decimal("1297.50")
+    assert (ours.method, ours.chapter, ours.direction) == ("simplified", "3.2.2.2", "negative")
+    assert (ours.start, ours.end) == (
+        datetime(2026, 7, 14, 8, tzinfo=UTC),
+        datetime(2026, 7, 14, 9, tzinfo=UTC),
+    )
+    assert [q.rounded_kwh for q in ours.quarters] == [
+        Decimal(x) for x in ("300", "322.5", "600", "75")
+    ]
+    assert [q.terms[0] for q in ours.quarters][2] == ("rated_cap", Decimal("3000"))
+    assert "rated_cap;3000;600;0,000;600,000" in ours.to_csv(german=True)
+    assert str(ours).startswith("Lost energy of one onshore wind TR, simplified method")
+    c = bilarem.compare(ours, THEIRS)
+    assert (c.agrees, c.total_difference_kwh, c.ours_total_kwh) == (
+        False,
+        Decimal("37.500"),
+        Decimal("1297.50"),
+    )
+    assert [(d.quarter.astimezone(BERLIN).hour, d.binding) for d in c.differences] == [
+        (10, "rated_cap")
+    ]
+    assert c.missing_theirs == [] and c.missing_ours == []
+    assert "Differ by +37.500 kWh" in str(c)
+
+
+def test_our_csv_reads_back_and_agrees(ours: bilarem.Settlement) -> None:
+    for german in (False, True):
+        assert bilarem.compare(ours, ours.to_csv(german=german)).agrees
+
+
+def json_rows() -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for line in ROWS.splitlines()[1:]:
+        quarter, actual, restriction, theoretical, limit, instructed = line.split(",")
+        row: dict[str, Any] = {
+            "quarter": datetime.fromisoformat(quarter).replace(tzinfo=BERLIN),
+            "actual_kw": int(actual),
+            "theoretical_kw": Decimal(theoretical),
+        }
+        if restriction:
+            row["restriction"] = restriction
+            row["limit"] = {"case": limit, "actual_kw": float(actual), "instructed_kw": instructed}
+        rows.append(row)
+    return rows
+
+
+def test_rows_read_alike_from_csv_frames_and_mappings(ours: bilarem.Settlement) -> None:
+    frame = pd.read_csv(DATA / "rows.csv")
+    aware = frame.assign(quarter=pd.to_datetime(frame["quarter"]).dt.tz_localize("Europe/Berlin"))
+    for rows in (frame, aware, pl.read_csv(DATA / "rows.csv"), json_rows(), ROWS.replace(",", ";")):
+        assert bilarem.settle(CASE, rows) == ours
+    assert bilarem.settle({**CASE, "rows": json_rows()}) == ours
+
+
+def test_their_values_read_from_csv_frames_series_and_mappings(ours: bilarem.Settlement) -> None:
+    frame = pd.read_csv(DATA / "theirs.csv", sep=";", decimal=",")
+    series = pd.Series(
+        frame["Ausfallarbeit kWh"].to_numpy(),
+        index=pd.to_datetime(frame["Viertelstunde"], format="%d.%m.%Y %H:%M").dt.tz_localize(
+            "Europe/Berlin"
+        ),
+    )
+    mapping = {q.quarter: q.kwh for q in ours.quarters}
+    pairs = [(q.quarter.isoformat(), str(q.kwh)) for q in ours.quarters]
+    polars = pl.read_csv(DATA / "theirs.csv", separator=";", decimal_comma=True)
+    for theirs in (frame, polars, series):
+        assert bilarem.compare(ours, theirs).total_difference_kwh == Decimal("37.500")
+    assert bilarem.compare(ours, mapping).agrees
+    assert bilarem.compare(ours, pairs).agrees
+
+
+def test_records_make_a_data_frame(ours: bilarem.Settlement) -> None:
+    frame = pd.DataFrame(ours.records())
+    assert list(frame.columns) == [
+        "quarter_hour",
+        "binding",
+        "bound_kw",
+        "limit_kw",
+        "cut_kwh",
+        "lost_energy_kwh",
+    ]
+    assert frame["lost_energy_kwh"].sum() == Decimal("1297.50")
+    assert str(frame["quarter_hour"].dt.tz) == "UTC"
+
+
+def leaves(value: Any, key: str = "") -> Iterator[tuple[str, Any]]:
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield from leaves(v, k)
+    elif isinstance(value, list):
+        for v in value:
+            yield from leaves(v, key)
+    else:
+        yield key, value
+
+
+def test_to_dict_has_no_number_or_instant_left_as_text(ours: bilarem.Settlement) -> None:
+    comparison = bilarem.compare(ours, THEIRS)
+    solar = bilarem.settle(
+        {
+            **CASE,
+            "plant": {"kind": "solar", "rated_kw": "1000", "inverter_kw": "800"},
+            "method": "flat_rate",
+        },
+        "quarter,actual_kw,limit,instructed_kw\n2026-07-14 09:45,500,,\n"
+        "2026-07-14 10:00,,reference_profile,300\n2026-07-14 10:15,,reference_profile,300\n"
+        "2026-07-14 10:30,,reference_profile,300\n2026-07-14 10:45,,reference_profile,300\n",
+    )
+    for d in (ours.to_dict(), comparison.to_dict(), solar.to_dict()):
+        assert list(d)[:2] in (["plant", "method"], ["differences", "missing_theirs"])
+        for key, leaf in leaves(d):
+            if isinstance(leaf, str) and key != "chapter":
+                assert not re.fullmatch(r"-?\d+(\.\d+)?|\d{4}-\d\d-\d\dT.*", leaf), (key, leaf)
+    assert ours.to_dict()["total_kwh"] == Decimal("1297.50")
+    assert ours.to_dict()["chapter"] == "3.2.2.2"
+
+
+def test_numbers_are_exact_whatever_their_type() -> None:
+    def total(rated: Any) -> Decimal:
+        return bilarem.settle(
+            {**CASE, "plant": {"kind": "wind_onshore", "rated_kw": rated}}, ROWS
+        ).total_kwh
+
+    assert (
+        total(3000)
+        == total("3000")
+        == total(Decimal("3000"))
+        == total(3000.0)
+        == Decimal("1297.50")
+    )
+    assert total(Decimal("3E+3")) == Decimal("1297.50")
+    capped = bilarem.settle(
+        {**CASE, "plant": {"kind": "wind_onshore", "rated_kw": 0.1 + 0.2}}, ROWS
+    )
+    assert capped.quarters[0].bound_kw == Decimal("0.30000000000000004")
+
+
+def test_nan_is_an_empty_field_and_infinity_an_error() -> None:
+    rows = json_rows()
+    rows[0]["wind_bin_factor"] = math.nan
+    rows[0]["restriction"] = None
+    assert bilarem.settle(CASE, rows).total_kwh == Decimal("1297.50")
+    for bad in (math.inf, Decimal("NaN")):
+        with pytest.raises(bilarem.Error, match="finite"):
+            bilarem.settle({**CASE, "plant": {"kind": "wind_onshore", "rated_kw": bad}}, ROWS)
+
+
+def test_values_of_no_known_kind_are_type_errors() -> None:
+    with pytest.raises(TypeError, match="naive datetime"):
+        bilarem.compare(bilarem.settle(CASE, ROWS), {datetime(2026, 7, 14, 10): 1})
+    with pytest.raises(TypeError, match="cannot read a object"):
+        bilarem.settle({**CASE, "method": object()}, ROWS)
+    with pytest.raises(TypeError, match="keys must be str"):
+        bilarem.settle({**CASE, 1: "x"}, ROWS)  # type: ignore[dict-item]
+
+
+def test_csv_errors_list_every_problem_by_place() -> None:
+    with pytest.raises(bilarem.CsvError) as caught:
+        bilarem.settle(CASE, "quarter,actual_kw\nsoon,9OO\n")
+    e = caught.value
+    assert isinstance(e, bilarem.Error) and isinstance(e, ValueError)
+    assert [(p.line, p.field, p.column) for p in e.problems] == [
+        (2, 1, "quarter"),
+        (2, 2, "actual_kw"),
+    ]
+    assert "soon" not in str(e) and "9OO" not in str(e)
+    assert e.remedy is not None and e.chapter is None
+    assert (
+        repr(e.problems[1])
+        == "CsvProblem(line=2, field=2, column='actual_kw', problem='not a number')"
+    )
+    assert len(set(e.problems)) == 2
+
+
+def test_errors_name_the_chapter_and_the_remedy() -> None:
+    with pytest.raises(bilarem.Error) as caught:
+        bilarem.settle({**CASE, "method": "wind_bin"}, ROWS)
+    assert caught.value.chapter is not None and caught.value.remedy
+    with pytest.raises(bilarem.Error, match=r"unknown field `foo`.*docs/data"):
+        bilarem.settle({**CASE, "foo": 1}, ROWS)
+    with pytest.raises(bilarem.Error, match=r"rows\[1\]"):
+        bilarem.settle(CASE, [{"quarter": "2026-07-14T09:00+02:00"}, {"quarter": "soon"}])
+    assert (bilarem.Error.chapter, bilarem.Error.remedy, bilarem.CsvError.problems) == (
+        None,
+        None,
+        (),
+    )
+
+
+def test_settlements_run_in_parallel_threads(ours: bilarem.Settlement) -> None:
+    with ThreadPoolExecutor(8) as pool:
+        assert all(s == ours for s in pool.map(lambda _: bilarem.settle(CASE, ROWS), range(64)))
+
+
+def test_reprs(ours: bilarem.Settlement) -> None:
+    assert repr(ours) == "<Settlement simplified, 1297.50 kWh>"
+    assert repr(ours.quarters[2]) == "<Quarter 2026-07-14T08:30:00Z, rated_cap, 600.00 kWh>"
+    assert repr(bilarem.compare(ours, THEIRS)) == "<Comparison differs, 37.500 kWh apart>"
+
+
+def test_the_package_is_the_crate() -> None:
+    cargo = tomllib.loads((ROOT / "Cargo.toml").read_text())
+    assert bilarem.__version__ == cargo["workspace"]["package"]["version"]
+    assert bilarem.CLEARING_THRESHOLD_KWH == Decimal(100)
+    for name in ("LICENSE-MIT", "LICENSE-APACHE"):
+        assert (ROOT / "python" / name).read_bytes() == (ROOT / name).read_bytes()

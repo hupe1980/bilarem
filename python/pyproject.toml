@@ -1,0 +1,63 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "bilarem"
+# From Cargo.toml: the crate's version.
+dynamic = ["version"]
+description = "Redispatch 2.0 lost energy (Ausfallarbeit) after BilAReM (BNetzA BK6-23-241), exact and cited"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT OR Apache-2.0"
+# Copies of the repository's; a test keeps them equal.
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+keywords = ["redispatch", "bilarem", "ausfallarbeit", "energy", "settlement"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering",
+    "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://hupe1980.github.io/bilarem"
+Documentation = "https://hupe1980.github.io/bilarem/docs/python/"
+Repository = "https://github.com/hupe1980/bilarem"
+Changelog = "https://github.com/hupe1980/bilarem/blob/main/CHANGELOG.md"
+
+[tool.maturin]
+module-name = "bilarem"
+features = ["pyo3/extension-module"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config"
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "RUF"]
+
+[tool.mypy]
+strict = true
+
+# `just python`: build, test, type-check.
+[dependency-groups]
+dev = [
+    "maturin>=1.9,<2",
+    "mypy>=1.18",
+    "pandas>=2.2",
+    "pandas-stubs>=2.2",
+    "polars>=1.30",
+    "pytest>=8.4",
+    "ruff>=0.13",
+]

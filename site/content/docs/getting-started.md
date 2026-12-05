@@ -13,7 +13,8 @@ cargo add bilarem rust_decimal
 cargo add bilarem --features serde   # optional: Serialize/Deserialize
 ```
 
-Not writing Rust? The [command and the calculator](@/docs/data.md) settle from files.
+Not writing Rust? [Python](@/docs/python.md) has the same rules, and the
+[command and the calculator](@/docs/data.md) settle from files.
 
 bilarem needs Rust 1.85 or later. It depends on [`rust_decimal`](https://docs.rs/rust_decimal)
 for exact arithmetic and [`jiff`](https://docs.rs/jiff) for time, nothing else. The

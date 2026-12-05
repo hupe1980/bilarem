@@ -54,9 +54,11 @@ when it is deserialized, and an unknown field is an error.
 - **The calendar**, compared with the market's reference implementation on every day from
   2000 to 2100.
 - **Daylight saving**: the 92- and 100-quarter-hour days.
-- **Docs**: every example on this site and in the API docs is compiled and run in CI.
+- **Docs**: every example on this site and in the API docs is compiled and run in CI, the
+  Python ones against the built wheel on Linux, macOS and Windows.
 
 ## Platforms
 
 bilarem builds on stable Rust from 1.85 and on `wasm32-unknown-unknown`: the
-[calculator](@/calculator.md) is the same code running in the browser.
+[calculator](@/calculator.md) is the same code running in the browser. The
+[Python package](@/docs/python.md) is the same code again, built with PyO3.

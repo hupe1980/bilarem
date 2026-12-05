@@ -9,7 +9,7 @@
     1 July 2026. Settle a measure in one call, send a trace the other party can check,
     and find the quarter hours where your numbers differ. Exact decimals, no panics, and
     every number names the term and the chapter that produced it. No Rust? The same
-    from a CSV, on the command line or in the browser.
+    from Python, from a CSV on the command line, or in the browser.
   </p>
   <ul class="badges" aria-label="Facts">
     <li class="chip">Wind · Wind-Bin · Solar · Dispatchable</li>
@@ -24,6 +24,7 @@
     <a class="btn" href="{{ config.extra.api_docs }}">API reference</a>
   </div>
 <pre class="install"><code>cargo add bilarem
+pip install bilarem
 brew install hupe1980/tap/bilarem</code></pre>
 </section>
 
@@ -65,6 +66,11 @@ brew install hupe1980/tap/bilarem</code></pre>
       <h3>From Excel, without Rust</h3>
       <p>Rows from the CSV German Excel saves, the other party's values from their export. The <code>bilarem</code> command settles and compares from files; the calculator does it in your browser, with nothing sent anywhere.</p>
       <p><a href="{{ get_url(path='@/docs/data.md') }}">Files, command line and calculator →</a></p>
+    </article>
+    <article>
+      <h3>From Python</h3>
+      <p><code>pip install bilarem</code>: the same rules as a typed module, with <code>Decimal</code> and <code>datetime</code> in and out. Rows from CSV, pandas or polars; one wheel per platform, no dependencies.</p>
+      <p><a href="{{ get_url(path='@/docs/python.md') }}">Python →</a></p>
     </article>
     <article>
       <h3>Every rule of chapter 3</h3>
@@ -112,7 +118,7 @@ brew install hupe1980/tap/bilarem</code></pre>
   </details>
   <details>
     <summary>Can I use it without writing Rust?</summary>
-    <p>Yes. Save the quarter hours from Excel as CSV, and settle them in the <a href="{{ get_url(path='@/calculator.md') }}">calculator</a>, which runs in your browser and sends nothing, or with the <code>bilarem</code> command (<code>brew install hupe1980/tap/bilarem</code>). Both compare with the other party's CSV too.</p>
+    <p>Yes. From <a href="{{ get_url(path='@/docs/python.md') }}">Python</a> (<code>pip install bilarem</code>), or save the quarter hours from Excel as CSV and settle them in the <a href="{{ get_url(path='@/calculator.md') }}">calculator</a>, which runs in your browser and sends nothing, or with the <code>bilarem</code> command (<code>brew install hupe1980/tap/bilarem</code>). All of them compare with the other party's values too.</p>
   </details>
   <details>
     <summary>Does it exchange Redispatch 2.0 messages?</summary>
@@ -146,7 +152,7 @@ brew install hupe1980/tap/bilarem</code></pre>
   "@type": "FAQPage",
   "mainEntity": [
     { "@type": "Question", "name": "Who is bilarem for?", "acceptedAnswer": { "@type": "Answer", "text": "Grid operators settling Redispatch 2.0, plant operators and direct marketers checking what they are paid, and software vendors building either side." } },
-    { "@type": "Question", "name": "Can I settle Redispatch lost energy without writing Rust?", "acceptedAnswer": { "@type": "Answer", "text": "Yes: save the quarter hours from Excel as CSV and settle them in the bilarem calculator in the browser, which sends nothing, or with the bilarem command line tool; both compare with the other party's CSV." } },
+    { "@type": "Question", "name": "Can I settle Redispatch lost energy without writing Rust?", "acceptedAnswer": { "@type": "Answer", "text": "Yes: from Python with pip install bilarem, or save the quarter hours from Excel as CSV and settle them in the bilarem calculator in the browser, which sends nothing, or with the bilarem command line tool; all of them compare with the other party's values." } },
     { "@type": "Question", "name": "Does bilarem exchange Redispatch 2.0 messages?", "acceptedAnswer": { "@type": "Answer", "text": "No. bilarem computes lost energy; market communication and weather models belong to the systems around it." } },
     { "@type": "Question", "name": "How does bilarem round lost energy?", "acceptedAnswer": { "@type": "Answer", "text": "Once per quarter hour, to 3 decimals of kWh, half away from zero, after the overbuild cap; a settlement's total sums the rounded values. The rules themselves never round." } },
     { "@type": "Question", "name": "How do I reconcile Redispatch lost energy with the plant operator?", "acceptedAnswer": { "@type": "Answer", "text": "Pass their quarter-hour values to compare: both sides are rounded alike, and every differing or one-sided quarter hour is listed with the term that decided yours." } },

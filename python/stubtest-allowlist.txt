@@ -1,0 +1,2 @@
+# The extension module behind the package; its names are stubbed in bilarem.pyi.
+bilarem.bilarem

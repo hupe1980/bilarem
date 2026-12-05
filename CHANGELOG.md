@@ -4,6 +4,15 @@ All notable changes to this crate. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- **Python package** `bilarem` on PyPI: `settle` and `compare` over the case format, with
+  `Decimal` and `datetime` in and out, rows and their values from CSV, pandas or polars,
+  `bilarem.Error` and `bilarem.CsvError` with the chapter, the remedy and every problem;
+  typed, one abi3 wheel per platform for CPython 3.11 and up.
+
 ## 0.4.0 (2026-12-05)
 
 ### Added
