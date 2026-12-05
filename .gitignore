@@ -34,8 +34,8 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 # The extension maturin develop builds into the package
-python/bilarem/*.so
-python/bilarem/*.pyd
+python/**/*.so
+python/**/*.pyd
 
 # The Python package's own build
 python/target/
