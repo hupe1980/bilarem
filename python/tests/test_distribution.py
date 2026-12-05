@@ -44,7 +44,10 @@ def test_wheels_hold_the_package_one_extension_and_the_licenses() -> None:
             sboms = {n for n in names if n.startswith(f"{info}/sboms/")}
             licenses = {f"{info}/licenses/{name}" for name in LICENSES}
             meta = {f"{info}/{name}" for name in ("METADATA", "WHEEL", "RECORD")}
-            assert names == PACKAGE | extensions | sboms | licenses | meta, wheel.name
+            # auditwheel grafts the GCC runtime into a musl wheel: Rust unwinds through it.
+            grafted = {n for n in names if re.fullmatch(r"bilarem\.libs/libgcc_s-\w+\.so\.1", n)}
+            assert "musllinux" in wheel.name or not grafted, wheel.name
+            assert names == PACKAGE | extensions | sboms | licenses | meta | grafted, wheel.name
             for name in LICENSES:
                 assert archive.read(f"{info}/licenses/{name}") == (ROOT / name).read_bytes()
 
