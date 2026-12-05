@@ -13,6 +13,11 @@ All notable changes to this crate. The format follows
   `bilarem.Error` and `bilarem.CsvError` with the chapter, the remedy and every problem;
   typed, one abi3 wheel per platform for CPython 3.11 and up.
 
+### Changed
+
+- Python: a value nested deeper than 16 levels is a `bilarem.Error`, and control
+  characters of caller text quoted in an error are escaped.
+
 ## 0.4.0 (2026-12-05)
 
 ### Added

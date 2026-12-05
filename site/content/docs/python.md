@@ -85,4 +85,5 @@ except bilarem.CsvError as e:
 
 `bilarem.Error` is a `ValueError`; its message names the rule and the remedy, and
 `chapter` and `remedy` give both as data. `bilarem.CsvError` carries every problem of a
-file. A value of no known kind is a `TypeError`.
+file. A value of no known kind is a `TypeError`; one nested deeper than a case can be is a
+`bilarem.Error`. No input stops the interpreter.
