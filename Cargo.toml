@@ -12,7 +12,7 @@ repository = "https://github.com/hupe1980/bilarem"
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 keywords = ["redispatch", "bilarem", "ausfallarbeit", "energy", "germany"]
-categories = ["science", "date-and-time", "finance"]
+categories = ["science", "date-and-time", "finance", "command-line-utilities"]
 include = ["/src", "/tests", "/examples", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
 # Two runtime dependencies; `serde` and `serde_json` only behind features.

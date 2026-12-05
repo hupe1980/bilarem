@@ -6,6 +6,9 @@
 //! quarter hour of the measure and totals the rounded values. Every quarter hour is
 //! exactly the rule function's result with the same inputs; `settle` adds no rule.
 //!
+//! Rows and the other party's values also read from CSV ([`rows_from_csv`],
+//! [`lost_energy_from_csv`]); [`Case`] is the whole input as one value.
+//!
 //! ```
 //! use bilarem::limit::Limit;
 //! use bilarem::settlement::{Plant, Row};

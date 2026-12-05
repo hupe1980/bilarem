@@ -37,8 +37,11 @@ checked against the text line by line.
 
 With `features = ["serde"]`, inputs, results and value types implement `Serialize` and
 `Deserialize`. Decimals serialize as strings, so no digit is lost in JSON; instants as
-RFC 3339. Enums use `snake_case` tags. A `QuarterHour` or `Measure` is validated when it
-is deserialized.
+RFC 3339. Enums use `snake_case` tags. A `QuarterHour`, `Measure` or `Plant` is validated
+when it is deserialized, and an unknown field is an error.
+
+`features = ["cli"]` adds the `bilarem` command over the same contract
+([Files, command line and calculator](@/docs/data.md)). No feature changes a number.
 
 ## Verification
 
@@ -55,5 +58,5 @@ is deserialized.
 
 ## Platforms
 
-bilarem builds on stable Rust from 1.85 and on `wasm32-unknown-unknown`, so the same code
-can run in a browser.
+bilarem builds on stable Rust from 1.85 and on `wasm32-unknown-unknown`: the
+[calculator](@/calculator.md) is the same code running in the browser.
