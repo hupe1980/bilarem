@@ -56,7 +56,7 @@ impl fmt::Display for CsvProblem {
 /// Every column but `quarter` is optional and an empty field is no value. The separator
 /// is `;` if the header has one, else `,`; in a `;` file numbers take a decimal comma,
 /// which is what German Excel saves. A thousands separator is refused rather than
-/// guessed. Header names are case-insensitive.
+/// guessed. Names and keywords are case-insensitive.
 ///
 /// ```
 /// use bilarem::settlement::rows_from_csv;
@@ -252,13 +252,10 @@ fn number(text: &str, sep: char) -> core::result::Result<Option<Decimal>, &'stat
     if text.is_empty() {
         return Ok(None);
     }
-    let (mark, other) = if sep == ';' { (',', '.') } else { ('.', ',') };
-    if text.contains(other) {
-        return Err(if sep == ';' {
-            "a point in a semicolon file: write the decimal comma and no thousands separator"
-        } else {
-            "a comma in a comma-separated file"
-        });
+    // A comma cannot reach here in a comma file: it separates the fields.
+    let mark = if sep == ';' { ',' } else { '.' };
+    if sep == ';' && text.contains('.') {
+        return Err("a point in a semicolon file: write the decimal comma and no thousands separator");
     }
     let digits = text.strip_prefix('-').unwrap_or(text);
     let well_formed = !digits.is_empty()
@@ -423,7 +420,7 @@ fn read_row(line: usize, text: &str, sep: char, columns: &[Col], problems: &mut 
                 "true" | "1" | "wahr" => c.partly = true,
                 _ => problems.push(line, field, Some(col.name()), "not true or false"),
             },
-            Col::Restriction => match value {
+            Col::Restriction => match value.to_ascii_lowercase().as_str() {
                 "" => {}
                 "redispatch" => c.restriction = Some(Restriction::Redispatch),
                 "market_adjustment" => c.restriction = Some(Restriction::MarketAdjustment),
@@ -436,10 +433,10 @@ fn read_row(line: usize, text: &str, sep: char, columns: &[Col], problems: &mut 
                     "not redispatch, market_adjustment, unavailability or other",
                 ),
             },
-            Col::Limit => match value {
+            Col::Limit => match value.to_ascii_lowercase().as_str() {
                 "" => {}
-                "request" | "toleration" | "reference_profile" => {
-                    c.limit = Some((field, limit_name(value)));
+                v @ ("request" | "toleration" | "reference_profile") => {
+                    c.limit = Some((field, limit_name(v)))
                 }
                 _ => problems.push(
                     line,

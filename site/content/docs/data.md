@@ -23,7 +23,7 @@ does the same in your browser.
 
 | Field | Values |
 |---|---|
-| `measure` | `start`, `end` (exclusive) with offset; `direction` `negative` or `positive`; optional `ramp_before`, `ramp_after` (quarter hours) |
+| `measure` | the instruction's `start` and `end` with offset, each quarter hour it touches counted whole; `direction` `negative` or `positive`; optional `ramp_before`, `ramp_after` (quarter hours) |
 | `plant` | `kind` `wind_onshore`, `wind_offshore`, `solar`, `non_fluctuating`; `rated_kw`; `installed_kw` if it differs; `inverter_kw` for solar only |
 | `method` | `exact`, `simplified`, `flat_rate`, `wind_bin` |
 | `rows` | optional: rows as JSON, named as the CSV columns below |
@@ -44,7 +44,7 @@ quarter;actual_kw;restriction;theoretical_kw;limit;instructed_kw
 | `quarter` | required: the start, `2026-07-14T10:00+02:00`, `2026-07-14 10:00` or `14.07.2026 10:00` (Berlin) |
 | `actual_kw` | `P_ist,i`, measured |
 | `partly_measured` | `true` if the actual value is a substitute or partial |
-| `restriction` | `redispatch`, `market_adjustment`, `unavailability`, `other` |
+| `restriction` | `redispatch`, `market_adjustment`, `unavailability`, `other` (any case) |
 | `theoretical_kw`, `irradiance_kw_m2`, `planned_kw`, `wind_bin_factor` | as the method needs |
 | `limit` | `request` (reads `actual_kw`, `instructed_kw`), `toleration` (`actual_kw`), `reference_profile` (`instructed_kw`) |
 | `instructed_kw` | the instruction's `P_max` or `P_min` |

@@ -243,6 +243,9 @@ impl fmt::Display for Direction {
 /// [`quarter_hours`](Self::quarter_hours) then cover them, and the comparison window is
 /// sought outside them ("beginnt bzw. endet", 3.2.2.1).
 ///
+/// As JSON (feature `serde`) `start` and `end` are the instruction's instants, read with
+/// [`covering`](Self::covering); `ramp_before` and `ramp_after` are optional counts.
+///
 /// ```
 /// use bilarem::{Direction, Measure};
 ///
@@ -423,7 +426,7 @@ const fn is_zero(n: &u32) -> bool {
 impl TryFrom<RawMeasure> for Measure {
     type Error = Error;
     fn try_from(r: RawMeasure) -> Result<Self> {
-        Self::new(r.start, r.end, r.direction)?.with_ramps(r.ramp_before, r.ramp_after)
+        Self::covering(r.start, r.end, r.direction)?.with_ramps(r.ramp_before, r.ramp_after)
     }
 }
 

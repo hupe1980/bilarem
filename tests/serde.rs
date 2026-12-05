@@ -37,6 +37,10 @@ fn quarter_hours_and_measures_are_validated() {
     assert_eq!(serde_json::from_str::<Measure>(&json).unwrap(), m);
     let empty = json.replace("13:00:00Z", "12:00:00Z");
     assert!(serde_json::from_str::<Measure>(&empty).is_err());
+    // 006-instructions-and-inputs/SR-001: the instruction's own instants, every quarter
+    // hour touched counted whole.
+    let inside = json.replace("12:00:00Z", "12:07:00Z").replace("13:00:00Z", "12:52:00Z");
+    assert_eq!(serde_json::from_str::<Measure>(&inside).unwrap(), m);
 }
 
 #[test]

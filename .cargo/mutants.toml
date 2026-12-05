@@ -1,0 +1,8 @@
+# cargo-mutants (`cargo mutants`): mutants excluded because no test can tell them apart.
+exclude_re = [
+    # Berlin's offset is +01:00 or +02:00: the sign test never sees 0 or less.
+    "replace < with (==|<=) in write_berlin",
+    # A quarter hour ending at 1970 makes every walk over quarter hours endless: caught as
+    # a timeout, not as a failure.
+    "replace QuarterHour::end -> Timestamp with Default::default\\(\\)",
+]

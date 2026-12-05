@@ -87,6 +87,23 @@ fn every_column_reads() {
             Row::new(qh("2026-07-14T10:15+02:00")).limit(Limit::ReferenceProfile { instructed_kw: dec!(7) }),
         ]
     );
+    let shouted = rows_from_csv(
+        "QUARTER;LIMIT;Instructed_KW;Restriction\n2026-07-14 10:15;Reference_Profile;7;REDISPATCH\n",
+    )
+    .unwrap();
+    assert_eq!(shouted[0].limit, rows[1].limit);
+    assert_eq!(shouted[0].restriction, Some(Restriction::Redispatch));
+    let restrictions = rows_from_csv(
+        "quarter,restriction\n2026-07-14 10:00,market_adjustment\n2026-07-14 10:15,unavailability\n",
+    )
+    .unwrap();
+    assert_eq!(restrictions[0].restriction, Some(Restriction::MarketAdjustment));
+    assert_eq!(restrictions[1].restriction, Some(Restriction::Unavailability));
+    // A short line without its quarter is reported, never dropped
+    // (006-instructions-and-inputs/SR-003: found by cargo-mutants).
+    let p = problems(rows_from_csv("actual_kw,quarter\n5\n"));
+    assert_eq!(p, [CsvProblem { line: 2, field: 0, column: Some("quarter"), problem: "empty" }]);
+    assert_eq!(p[0].to_string(), "line 2 (quarter): empty");
     assert_eq!(rows_from_csv("").unwrap(), []);
     assert_eq!(rows_from_csv("quarter\n").unwrap(), []);
 }
@@ -107,6 +124,10 @@ fn sr_001_numbers_are_refused_not_guessed() {
         assert_eq!(p.len(), 1, "{value}");
         assert_eq!((p[0].line, p[0].field, p[0].column), (2, 2, Some("actual_kw")), "{value}");
     }
+    assert_eq!(
+        problems(rows_from_csv("quarter;actual_kw\n2026-07-14 10:00;1.5\n"))[0].problem,
+        "a point in a semicolon file: write the decimal comma and no thousands separator"
+    );
     let rows = rows_from_csv("quarter,actual_kw\n2026-07-14 10:00,-1.25\n").unwrap();
     assert_eq!(rows[0].actual_kw, Some(dec!(-1.25)), "a sign is read; settle refuses negatives");
 }
@@ -127,6 +148,11 @@ fn sr_002_ambiguous_local_times_are_refused() {
         "2026-10-25T01:30Z".parse::<QuarterHour>().unwrap()
     );
     assert!(matches!("tomorrow".parse::<QuarterHour>(), Err(Error::NotATime)));
+    let p = problems(rows_from_csv("quarter\n9999-12-30T22:00Z\ntomorrow\n"));
+    assert_eq!(
+        p.iter().map(|p| p.problem).collect::<Vec<_>>(),
+        ["out of range", "not a time: write 2026-07-14T10:00+02:00, 2026-07-14 10:00 or 14.07.2026 10:00"]
+    );
 }
 
 /// 005-data-contract/SR-003: every problem at once, by place, without the caller's text.

@@ -21,6 +21,7 @@ behind `P_theo` and `G_i` are the `renewables` crate's; message exchange is mako
 | `just fmt` | formats |
 | `just ci` | everything CI gates on: fmt, lint, test, oracle, docs, wasm, package, deny |
 | `just msrv` | the suite on Rust 1.85 |
+| `just mutants -f <file>` | mutation testing of a file; excluded mutants and why in `.cargo/mutants.toml` |
 | `just site` | builds the calculator and serves the site (needs `zola`) |
 
 ## Rules

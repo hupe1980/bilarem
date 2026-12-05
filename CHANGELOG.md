@@ -4,15 +4,20 @@ All notable changes to this crate. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-05)
 
 ### Added
 
 - `Measure::covering(start, end, direction)`: an instruction at any instants covers every
-  quarter hour it touches, whole (the decision's reasons, p. 26). The calculator takes
-  the instruction's times this way.
+  quarter hour it touches, whole (the decision's reasons, p. 26).
 - `input::m_per_s(f64)`: a wind speed from a float, to 0.01 m/s, half away from zero;
-  NaN and negatives refused.
+  NaN, infinities and negatives refused.
+
+### Changed
+
+- A measure in JSON is the instruction: `start` and `end` at any instants, read with
+  `Measure::covering`. The calculator takes the instruction's times the same way.
+- CSV keywords (`limit`, `restriction`) are case-insensitive, like the column names.
 
 ## 0.3.0 (2026-12-05)
 

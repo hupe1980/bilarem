@@ -188,8 +188,8 @@ fn sr_003_ramps_past_the_range_are_an_error() {
     assert!(matches!(m.with_ramps(1_000_000, 0), Err(bilarem::Error::TimeOutOfRange)));
 }
 
-/// Every quarter hour in which the instruction is valid, fully or partly, counts whole
-/// (the decision's reasons, p. 26).
+/// 006-instructions-and-inputs/SR-001: every quarter hour in which the instruction is
+/// valid, fully or partly, counts whole (the decision's reasons, p. 26).
 #[test]
 fn an_instruction_covers_whole_quarter_hours() {
     let covering = |a: &str, b: &str| Measure::covering(at(a), at(b), Direction::Negative);

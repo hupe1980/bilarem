@@ -71,6 +71,10 @@ wasm:
 calculator: wasm
     cp target/wasm32-unknown-unknown/wasm/bilarem_web.wasm site/static/bilarem.wasm
 
+# 🧬 Mutation testing, e.g. `just mutants -f src/settlement/read.rs` (needs cargo-mutants)
+mutants *args:
+    cargo mutants --features serde -j 4 {{ args }}
+
 # 📦 Dry-run the crates.io package
 package:
     cargo publish --dry-run --all-features --allow-dirty

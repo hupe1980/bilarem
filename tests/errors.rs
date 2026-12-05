@@ -57,6 +57,7 @@ fn errors_are_std_errors() {
     is_error::<Error>();
 }
 
+/// 006-instructions-and-inputs/SR-002: wind speeds through the same door as powers.
 #[test]
 fn input_conversion_rounds_once_and_refuses_non_finite() {
     assert_eq!(input::kw(1234.5678).unwrap(), dec!(1234.568));
