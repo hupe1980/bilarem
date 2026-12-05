@@ -224,6 +224,9 @@ fn limits_read_the_values_they_need() {
     {
         assert_eq!(problems(read(bad)).len(), 1, "{bad}");
     }
+    // Another column's problem does not hide what the limit lacks.
+    let p = problems(rows_from_csv("quarter,restriction,limit\n2026-07-14 10:00,bogus,request\n"));
+    assert_eq!(p.iter().map(|p| p.column).collect::<Vec<_>>(), [Some("restriction"), Some("limit")]);
 }
 
 /// 005-data-contract/SR-001: the other party's values, and our own CSV read back.

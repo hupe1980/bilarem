@@ -24,3 +24,6 @@
 # The built documentation site
 /site/public/
 /site/static/bilarem.wasm
+
+# cargo-mutants output
+/mutants.out*/
