@@ -89,6 +89,8 @@ class Settlement:
         """Everything, as the command's ``--json`` writes it."""
     def to_csv(self, *, german: bool = False) -> str:
         """The CSV the other party gets: English, or German Excel."""
+    def _repr_html_(self) -> str:
+        """The trace, in a notebook."""
 
 @final
 class Quarter:
@@ -150,8 +152,12 @@ class Comparison:
     @property
     def total_difference_kwh(self) -> Decimal:
         """``theirs - ours``, kWh."""
+    def records(self) -> list[dict[str, Any]]:
+        """One mapping per differing quarter hour."""
     def to_dict(self) -> dict[str, Any]:
         """Everything, as the command's ``--json`` writes it."""
+    def _repr_html_(self) -> str:
+        """The differences, in a notebook."""
 
 @final
 class Difference:

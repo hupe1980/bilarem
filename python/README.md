@@ -59,7 +59,9 @@ assert not comparison.clearing_threshold_reached  # 37.5 kWh: below 100 kWh
   values, and `pandas.DataFrame(settlement.records())` gives one row per quarter hour.
 - **Errors explain.** `bilarem.Error` names the chapter and the remedy;
   `bilarem.CsvError` lists every problem of a file by line and column.
-- **Typed.** Stubs for mypy and pyright; one wheel per platform for CPython 3.11 and up.
+- **Typed and free-threaded.** Stubs for mypy and pyright; wheels for CPython 3.11 and
+  up, free-threaded 3.14t and later included. In a notebook, a settlement shows its
+  trace.
 
 The case format, the CSV columns and the rules:
 [hupe1980.github.io/bilarem](https://hupe1980.github.io/bilarem/docs/python/).

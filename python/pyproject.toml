@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "MIT OR Apache-2.0"
 # The license texts are found as LICENSE-* here: copies of the repository's, kept equal by
 # the tests. (Naming them in `license-files` collides with the crate's in the sdist.)
-keywords = ["redispatch", "bilarem", "ausfallarbeit", "energy", "settlement"]
+keywords = ["redispatch", "redispatch 2.0", "bilarem", "ausfallarbeit", "lost energy", "bnetza", "energy", "settlement", "pandas"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -19,6 +19,13 @@ classifiers = [
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Python :: Free Threading :: 3 - Stable",
+    "Programming Language :: Python :: Implementation :: CPython",
     "Programming Language :: Rust",
     "Topic :: Scientific/Engineering",
     "Typing :: Typed",

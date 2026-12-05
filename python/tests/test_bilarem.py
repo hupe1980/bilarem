@@ -144,6 +144,27 @@ def test_records_make_a_data_frame(ours: bilarem.Settlement) -> None:
     ]
     assert frame["lost_energy_kwh"].sum() == Decimal("1297.50")
     assert str(frame["quarter_hour"].dt.tz) == "UTC"
+    differences = pd.DataFrame(bilarem.compare(ours, THEIRS).records())
+    assert list(differences.columns) == [
+        "quarter_hour",
+        "ours_kwh",
+        "theirs_kwh",
+        "difference_kwh",
+        "binding",
+    ]
+    assert list(differences["difference_kwh"]) == [Decimal("37.500")]
+    assert bilarem.compare(ours, ours.to_csv()).records() == []
+
+
+def test_notebooks_show_the_trace(ours: bilarem.Settlement) -> None:
+    # 008-free-threaded-python/SR-003: escaped.
+    comparison = bilarem.compare(ours, THEIRS)
+    for result in (ours, comparison):
+        html = result._repr_html_()
+        assert html.startswith("<pre>") and html.endswith("</pre>")
+        assert html.removeprefix("<pre>").removesuffix("</pre>") == str(result).replace(
+            "&", "&amp;"
+        ).replace("<", "&lt;").replace(">", "&gt;")
 
 
 def leaves(value: Any, key: str = "") -> Iterator[tuple[str, Any]]:
@@ -254,6 +275,7 @@ def test_errors_name_the_chapter_and_the_remedy() -> None:
 
 
 def test_settlements_run_in_parallel_threads(ours: bilarem.Settlement) -> None:
+    # 008-free-threaded-python/SR-001: on 3.14t and 3.15t these threads run at once.
     with ThreadPoolExecutor(8) as pool:
         assert all(s == ours for s in pool.map(lambda _: bilarem.settle(CASE, ROWS), range(64)))
         # One settlement shared by every thread.
@@ -265,7 +287,8 @@ def test_free_threaded_python_keeps_the_gil_off() -> None:
     if sys.version_info < (3, 14) or not sysconfig.get_config_var("Py_GIL_DISABLED"):
         pytest.skip("not a free-threaded build")
     else:
-        # Importing a module that needs the GIL would have turned it back on.
+        # 008-free-threaded-python/SR-002: importing a module that needs the GIL would
+        # have turned it back on.
         assert not sys._is_gil_enabled()
 
 

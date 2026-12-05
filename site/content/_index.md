@@ -1,5 +1,5 @@
 +++
-title = "Redispatch 2.0 settlement for Rust"
+title = "Redispatch 2.0 settlement for Rust and Python"
 description = "Settle Redispatch 2.0 lost energy (Ausfallarbeit) under BilAReM (BNetzA BK6-23-241) in one call: wind, Wind-Bin, solar and dispatchable plants, a trace and CSV to send, reconciliation with the other party."
 template = "index.html"
 +++

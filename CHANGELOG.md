@@ -4,6 +4,20 @@ All notable changes to this crate. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- Python: free-threaded wheels. Each platform has three: abi3 for CPython 3.11 and up,
+  cp314t, and abi3t, which every CPython from 3.15 loads with or without the GIL. The
+  module keeps the GIL off.
+- Python: `Comparison.records()`, one mapping per differing quarter hour, and the trace
+  of a settlement or a comparison in notebooks.
+
+### Changed
+
+- Python: glibc wheels are `manylinux_2_28` (glibc 2.28 and later).
+
 ## 0.5.0 (2026-12-05)
 
 ### Added

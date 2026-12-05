@@ -139,6 +139,11 @@ impl Settlement {
         self.0.to_string()
     }
 
+    /// The trace, in a notebook.
+    fn _repr_html_(&self) -> String {
+        html(&self.0.to_string())
+    }
+
     fn __repr__(&self) -> String {
         format!("<Settlement {}, {} kWh>", self.method(), self.0.total_kwh())
     }
@@ -274,6 +279,25 @@ impl Comparison {
         decimal(py, self.0.total_difference_kwh)
     }
 
+    /// One mapping per differing quarter hour: `pandas.DataFrame(c.records())`.
+    fn records<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyList>> {
+        let records = self
+            .0
+            .differences
+            .iter()
+            .map(|d| {
+                let r = PyDict::new(py);
+                r.set_item("quarter_hour", instant(py, &d.quarter)?)?;
+                r.set_item("ours_kwh", decimal(py, d.ours_kwh)?)?;
+                r.set_item("theirs_kwh", decimal(py, d.theirs_kwh)?)?;
+                r.set_item("difference_kwh", decimal(py, d.difference_kwh)?)?;
+                r.set_item("binding", text(&d.binding))?;
+                Ok(r)
+            })
+            .collect::<PyResult<Vec<_>>>()?;
+        PyList::new(py, records)
+    }
+
     /// Everything, as the command's `--json` writes it, with `Decimal` and `datetime`.
     fn to_dict<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         dict(py, &self.0)
@@ -281,6 +305,11 @@ impl Comparison {
 
     fn __str__(&self) -> String {
         self.0.to_string()
+    }
+
+    /// The differences, in a notebook.
+    fn _repr_html_(&self) -> String {
+        html(&self.0.to_string())
     }
 
     fn __repr__(&self) -> String {
@@ -581,6 +610,21 @@ fn text(x: &impl Serialize) -> String {
 }
 
 /// A case, row or value of the wrong shape.
+/// Text as an HTML `<pre>`, escaped.
+fn html(text: &str) -> String {
+    let mut out = String::from("<pre>");
+    for c in text.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            _ => out.push(c),
+        }
+    }
+    out.push_str("</pre>");
+    out
+}
+
 fn shape(place: &str, e: &serde_json::Error) -> PyErr {
     // serde quotes the caller's text (an unknown field, a bad variant): no control
     // character of it reaches a log or a terminal.

@@ -38,6 +38,7 @@ TAGS = {"cp311-abi3", "cp314-cp314t", "cp315-abi3.abi3t"}
 
 
 def test_every_platform_has_the_abi3_and_the_free_threaded_wheels() -> None:
+    # 008-free-threaded-python/SR-002
     platforms: dict[str, set[str]] = {}
     for wheel in files(".whl"):
         python, abi, platform = wheel.stem.split("-")[-3:]

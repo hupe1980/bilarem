@@ -1,7 +1,7 @@
 # Zola configuration: https://www.getzola.org/documentation/getting-started/configuration/
 base_url = "https://hupe1980.github.io/bilarem"
 title = "bilarem"
-description = "Redispatch 2.0 settlement for Rust: lost energy (Ausfallarbeit) per quarter hour after BilAReM, BNetzA BK6-23-241. Exact decimals, every result cited."
+description = "Redispatch 2.0 settlement for Rust and Python: lost energy (Ausfallarbeit) per quarter hour after BilAReM, BNetzA BK6-23-241. Exact decimals, every result cited."
 default_language = "en"
 
 compile_sass = true
@@ -21,10 +21,11 @@ dark_theme = "github-dark"
 [extra]
 repo = "https://github.com/hupe1980/bilarem"
 crate = "https://crates.io/crates/bilarem"
+pypi = "https://pypi.org/project/bilarem/"
 api_docs = "https://docs.rs/bilarem"
 author = "hupe1980"
 groups = ["Start", "Concepts", "Rules", "Process", "Reference"]
-keywords = "Redispatch 2.0, BilAReM, Ausfallarbeit, BK6-23-241, Bundesnetzagentur, lost energy, curtailment, settlement, Rust, wind, solar, Netzbetreiber"
+keywords = "Redispatch 2.0, BilAReM, Ausfallarbeit, BK6-23-241, Bundesnetzagentur, lost energy, curtailment, settlement, Rust, Python, pandas, wind, solar, Netzbetreiber"
 
 [link_checker]
 # Links into the repository tree resolve only after merge.

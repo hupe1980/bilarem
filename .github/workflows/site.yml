@@ -38,6 +38,9 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo build --locked -p bilarem-web --target wasm32-unknown-unknown --profile wasm
           cp target/wasm32-unknown-unknown/wasm/bilarem_web.wasm site/static/bilarem.wasm
+      # llms.txt lists every page as its front matter describes it.
+      - name: check llms.txt
+        run: python3 -I site/llms.py --check
       # Every internal link and anchor must resolve.
       - name: check links
         run: zola --root site check

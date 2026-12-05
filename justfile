@@ -80,9 +80,10 @@ python:
 oracle:
     python3 -I tests/oracle/oracle.py --check
 
-# 📚 Docs with warnings denied
+# 📚 Docs with warnings denied, and llms.txt current
 doc:
     RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --all-features
+    python3 -I site/llms.py --check
 
 # 🕸️ The browser target compiles, and the calculator's module builds
 wasm:

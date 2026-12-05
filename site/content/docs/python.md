@@ -1,6 +1,6 @@
 +++
 title = "Python"
-description = "bilarem from Python: settle and compare with Decimal and datetime, from CSV, pandas or polars, typed, with errors that name the chapter."
+description = "bilarem from Python: settle Redispatch 2.0 lost energy and compare with Decimal and datetime, from CSV, pandas or polars; typed, free-threaded, with errors that name the chapter."
 weight = 4
 [extra]
 group = "Start"
@@ -11,7 +11,8 @@ pip install bilarem
 ```
 
 The Python package is the crate behind a typed module: the same rules, the same exact
-decimals, one wheel per platform for CPython 3.11 and up, and no dependencies. It takes
+decimals, wheels for CPython 3.11 and up on Linux, macOS and Windows, free-threaded
+3.14t and later included, and no dependencies. It takes
 the [case](@/docs/data.md#the-case) as a mapping and the [rows](@/docs/data.md#the-rows) as
 CSV text, a data frame or mappings.
 
@@ -47,7 +48,7 @@ settlement.to_csv(german=True)              # for German Excel
 | `quarters` | each quarter hour: `kwh` exact, `rounded_kwh`, `binding`, `bound_kw`, `limit_kw`, `terms`, `chapter` |
 | `records()` | one mapping per quarter hour, the columns of `to_csv()` |
 | `to_dict()` | everything, as `bilarem settle --json` writes it |
-| `str()` | the trace the other party can check |
+| `str()` | the trace the other party can check; a notebook shows it too |
 
 Numbers go in as `Decimal`, `int`, `str` or `float`; a float is read as Python prints it
 (`0.1 + 0.2` is `0.30000000000000004`), so pass `Decimal` or `str` where that matters. NaN
@@ -71,7 +72,14 @@ print(comparison)
 ```
 
 Their values can also be CSV text, a pandas series indexed by quarter hour, or a mapping
-from quarter hour to kWh.
+from quarter hour to kWh. `pd.DataFrame(comparison.records())` gives one row per
+differing quarter hour.
+
+## Threads
+
+Settling and comparing release the GIL, and every result is immutable: share them
+between threads freely. On free-threaded Python (3.14t and later) the package keeps the
+GIL off, so threads settle in parallel.
 
 ## Errors
 
