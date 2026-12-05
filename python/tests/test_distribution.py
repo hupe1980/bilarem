@@ -32,6 +32,20 @@ def files(suffix: str) -> list[Path]:
     return found
 
 
+# Per platform: abi3 from 3.11, free-threaded 3.14t, and abi3t, which every CPython from
+# 3.15 loads with or without the GIL.
+TAGS = {"cp311-abi3", "cp314-cp314t", "cp315-abi3.abi3t"}
+
+
+def test_every_platform_has_the_abi3_and_the_free_threaded_wheels() -> None:
+    platforms: dict[str, set[str]] = {}
+    for wheel in files(".whl"):
+        python, abi, platform = wheel.stem.split("-")[-3:]
+        platforms.setdefault(platform, set()).add(f"{python}-{abi}")
+    for platform, tags in platforms.items():
+        assert tags == TAGS, platform
+
+
 def test_wheels_hold_the_package_one_extension_and_the_licenses() -> None:
     for wheel in files(".whl"):
         with zipfile.ZipFile(wheel) as archive:

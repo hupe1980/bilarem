@@ -22,11 +22,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # abi3: one wheel per platform for every CPython from 3.11. A wheel is tested where
-        # the runner can run it.
+        # Per platform: an abi3 wheel for every CPython from 3.11, a cp314t wheel, and an
+        # abi3t wheel every CPython from 3.15 loads, with or without the GIL. Tested where
+        # the runner can run them.
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, manylinux: auto, test: true }
-          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, manylinux: auto, test: true }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, manylinux: '2_28', test: true }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, manylinux: '2_28', test: true }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, manylinux: musllinux_1_2, test: false }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, manylinux: musllinux_1_2, test: false }
           - { os: macos-latest, target: aarch64-apple-darwin, manylinux: auto, test: true }
@@ -39,7 +40,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.11'
+          # The last is `python`.
+          python-version: |
+            3.14t
+            3.15t
+            3.11
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           command: build
@@ -48,15 +53,28 @@ jobs:
           maturin-version: v1.16.0
           working-directory: python
           args: --release --locked --out ../dist
-      - name: The wheel holds the package and nothing else
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          command: build
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          maturin-version: v1.16.0
+          working-directory: python
+          args: --release --locked --out ../dist --features free-threaded -i python3.14t -i python3.15t
+      - name: The wheels hold the package and nothing else
         run: |
           python -m pip install pytest
           BILAREM_DIST=dist python -m pytest -q python/tests/test_distribution.py -k wheels
-      - name: Test the wheel
+      - name: Test the wheels
         if: matrix.test
         run: |
-          python -m pip install --only-binary :all: dist/*.whl hypothesis pandas polars
-          python -m pytest -q python/tests
+          for py in python python3.14t python3.15t; do
+            $py -m pip install --no-index --find-links dist bilarem
+            # polars has no free-threaded wheel.
+            polars=$([ "$py" = python ] && echo polars || true)
+            $py -m pip install --only-binary :all: hypothesis pandas pytest $polars
+            $py -m pytest -q -p no:cacheprovider python/tests
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-wheel-${{ matrix.target }}

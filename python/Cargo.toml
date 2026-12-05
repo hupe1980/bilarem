@@ -28,6 +28,11 @@ serde = "1.0.221"
 # Keys in the order the types declare them.
 serde_json = { version = "1", features = ["preserve_order"] }
 
+[features]
+# The free-threaded wheels: built from 3.14t, version-specific; from 3.15, abi3t, which
+# every CPython from 3.15 loads, with or without the GIL.
+free-threaded = ["pyo3/abi3t-py315"]
+
 [lints.rust]
 unsafe_code = "deny"
 missing_docs = "warn"

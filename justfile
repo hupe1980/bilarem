@@ -56,7 +56,8 @@ test:
     BILAREM_WASM={{ justfile_directory() }}/target/wasm32-unknown-unknown/wasm/bilarem_web.wasm cargo test -p bilarem-web
 
 # 🐍 The Python package (its own Cargo workspace in python/): built into python/.venv,
-#    linted, typed, its stubs and docs tested, its sdist checked
+#    linted, typed, its stubs and docs tested, its wheels and sdist checked, the
+#    free-threaded wheels tested on 3.14t and 3.15t
 [working-directory: 'python']
 python:
     cargo fmt -- --check
@@ -70,7 +71,10 @@ python:
     .venv/bin/python -m mypy.stubtest bilarem
     .venv/bin/pytest -q
     rm -rf target/dist && .venv/bin/maturin build -q -o target/dist && .venv/bin/maturin sdist -o target/dist
+    uv python install -q 3.14t 3.15t
+    .venv/bin/maturin build -q -o target/dist --features free-threaded -i "$(uv python find 3.14t)" -i "$(uv python find 3.15t)"
     BILAREM_DIST=target/dist .venv/bin/pytest -q tests/test_distribution.py
+    for v in 3.14t 3.15t; do uv venv -q --allow-existing --python $v target/venv-$v && VIRTUAL_ENV=target/venv-$v uv pip install -q --reinstall --no-index --find-links target/dist bilarem && VIRTUAL_ENV=target/venv-$v uv pip install -q pytest hypothesis pandas && target/venv-$v/bin/python -m pytest -q -p no:cacheprovider tests; done
 
 # 🧮 The independent recomputation (constitution IV): Python `decimal` from the text's formulas
 oracle:

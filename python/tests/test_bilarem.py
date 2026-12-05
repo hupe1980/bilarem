@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import math
 import re
+import sys
+import sysconfig
 import tomllib
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +17,6 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-import polars as pl
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
@@ -102,7 +103,7 @@ def json_rows() -> list[dict[str, Any]]:
 def test_rows_read_alike_from_csv_frames_and_mappings(ours: bilarem.Settlement) -> None:
     frame = pd.read_csv(DATA / "rows.csv")
     aware = frame.assign(quarter=pd.to_datetime(frame["quarter"]).dt.tz_localize("Europe/Berlin"))
-    for rows in (frame, aware, pl.read_csv(DATA / "rows.csv"), json_rows(), ROWS.replace(",", ";")):
+    for rows in (frame, aware, json_rows(), ROWS.replace(",", ";")):
         assert bilarem.settle(CASE, rows) == ours
     assert bilarem.settle({**CASE, "rows": json_rows()}) == ours
 
@@ -117,11 +118,18 @@ def test_their_values_read_from_csv_frames_series_and_mappings(ours: bilarem.Set
     )
     mapping = {q.quarter: q.kwh for q in ours.quarters}
     pairs = [(q.quarter.isoformat(), str(q.kwh)) for q in ours.quarters]
-    polars = pl.read_csv(DATA / "theirs.csv", separator=";", decimal_comma=True)
-    for theirs in (frame, polars, series):
+    for theirs in (frame, series):
         assert bilarem.compare(ours, theirs).total_difference_kwh == Decimal("37.500")
     assert bilarem.compare(ours, mapping).agrees
     assert bilarem.compare(ours, pairs).agrees
+
+
+def test_polars_frames_read_like_pandas(ours: bilarem.Settlement) -> None:
+    # polars has no free-threaded wheel: skipped there.
+    pl = pytest.importorskip("polars")
+    assert bilarem.settle(CASE, pl.read_csv(DATA / "rows.csv")) == ours
+    theirs = pl.read_csv(DATA / "theirs.csv", separator=";", decimal_comma=True)
+    assert bilarem.compare(ours, theirs).total_difference_kwh == Decimal("37.500")
 
 
 def test_records_make_a_data_frame(ours: bilarem.Settlement) -> None:
@@ -248,6 +256,17 @@ def test_errors_name_the_chapter_and_the_remedy() -> None:
 def test_settlements_run_in_parallel_threads(ours: bilarem.Settlement) -> None:
     with ThreadPoolExecutor(8) as pool:
         assert all(s == ours for s in pool.map(lambda _: bilarem.settle(CASE, ROWS), range(64)))
+        # One settlement shared by every thread.
+        comparisons = pool.map(lambda _: bilarem.compare(ours, THEIRS).to_dict(), range(64))
+        assert len({json.dumps(c, default=str) for c in comparisons}) == 1
+
+
+def test_free_threaded_python_keeps_the_gil_off() -> None:
+    if sys.version_info < (3, 14) or not sysconfig.get_config_var("Py_GIL_DISABLED"):
+        pytest.skip("not a free-threaded build")
+    else:
+        # Importing a module that needs the GIL would have turned it back on.
+        assert not sys._is_gil_enabled()
 
 
 def test_reprs(ours: bilarem.Settlement) -> None:

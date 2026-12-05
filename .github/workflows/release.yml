@@ -116,12 +116,15 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.11'
+          python-version: |
+            3.15t
+            3.11
       - name: Every file is attested by release.yml
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
           files=$(curl -fsSL --retry 5 "https://pypi.org/pypi/bilarem/$version/json" | jq -r '.urls[].filename')
-          [ "$(echo "$files" | wc -l)" -ge 9 ]
+          # Three wheels for each of eight platforms, and the sdist.
+          [ "$(echo "$files" | wc -l)" -eq 25 ]
           for f in $files; do
             curl -fsSL --retry 5 "https://pypi.org/integrity/bilarem/$version/$f/provenance" |
               jq -e --arg repo "$GITHUB_REPOSITORY" '.attestation_bundles[].publisher
@@ -130,12 +133,16 @@ jobs:
       - name: Install from PyPI and test
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
-          for attempt in 1 2 3 4 5 6; do
-            python -m pip install --no-cache-dir --only-binary bilarem "bilarem==$version" && break
-            sleep 20
+          for py in python python3.15t; do
+            for attempt in 1 2 3 4 5 6; do
+              $py -m pip install --no-cache-dir --only-binary bilarem "bilarem==$version" && break
+              sleep 20
+            done
+            # polars has no free-threaded wheel.
+            polars=$([ "$py" = python ] && echo polars || true)
+            $py -m pip install --only-binary :all: hypothesis pandas pytest $polars
+            $py -m pytest -q -p no:cacheprovider python/tests
           done
-          python -m pip install hypothesis pandas polars pytest
-          python -m pytest -q python/tests
 
   # The `bilarem` command for GitHub Releases and Homebrew.
   build:

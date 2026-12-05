@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "bilarem"
-# Version and description from Cargo.toml.
+# Version and readme from Cargo.toml.
 dynamic = ["version", "readme"]
 description = "Redispatch 2.0 lost energy (Ausfallarbeit) after BilAReM (BNetzA BK6-23-241), exact and cited"
 requires-python = ">=3.11"
@@ -37,7 +37,6 @@ module-name = "bilarem._native"
 locked = true
 # Never a build product or a cache, whatever Git ignores.
 exclude = ["**/__pycache__/**", "**/*.pyc", "**/*.so", "**/*.pyd", "**/*.dylib"]
-features = ["pyo3/extension-module"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
