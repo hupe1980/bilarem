@@ -51,7 +51,7 @@ jobs:
       - name: The wheel holds the package and nothing else
         run: |
           python -m pip install pytest
-          BILAREM_DIST=dist python -m pytest -q python/tests/test_distribution.py
+          BILAREM_DIST=dist python -m pytest -q python/tests/test_distribution.py -k wheels
       - name: Test the wheel
         if: matrix.test
         run: |
@@ -81,7 +81,7 @@ jobs:
       - name: The sdist holds the sources and nothing private
         run: |
           python -m pip install pytest
-          BILAREM_DIST=dist python -m pytest -q python/tests/test_distribution.py
+          BILAREM_DIST=dist python -m pytest -q python/tests/test_distribution.py -k sdist
       - name: A wheel built from the sdist passes the tests
         run: |
           python -m pip install dist/*.tar.gz hypothesis pandas polars
