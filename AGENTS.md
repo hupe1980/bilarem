@@ -19,7 +19,7 @@ the `renewables` crate's; message exchange is mako's.
 | `just doctor` | lists missing tools with the command that installs them |
 | `just demo` | settles and compares the README example from `examples/data` |
 | `just test` | all Rust tests with and without features, the calculator module included |
-| `just python` | the Python package in `python/.venv`: fmt, clippy, deny, ruff, mypy, stubtest, pytest (needs `uv`) |
+| `just python` | the Python package in `python/.venv`: fmt, clippy, deny, ruff, mypy, stubtest, pytest; its wheels, the free-threaded ones tested on 3.14t and 3.15t (needs `uv`) |
 | `just lint` | clippy with warnings denied, the library's purity rules included |
 | `just fmt` | formats |
 | `just ci` | everything CI gates on: fmt, lint, test, python, oracle, docs, wasm, package, deny |
@@ -48,6 +48,7 @@ the `renewables` crate's; message exchange is mako's.
   it never echoes text from a caller's file.
 - **Docs state current truth.** No history, no backlog in docs or comments; change goes in
   `CHANGELOG.md` under the version being worked on. Breaking changes are fine before 1.0.
+  `site/static/llms.txt` is generated from the pages' front matter: `python3 site/llms.py`.
 - **Knows no stack.** The published crate names no platform, contract or service.
 
 ## Never touch
