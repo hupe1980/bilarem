@@ -84,11 +84,21 @@ pub fn handle(request: &[u8]) -> String {
         .unwrap_or_else(|_| r#"{"error":"the response could not be written"}"#.to_owned())
 }
 
+/// An instruction's instant as the form takes it: RFC 3339 or Berlin local time, at any
+/// minute.
+fn instant(text: &str) -> bilarem::Result<jiff::Timestamp> {
+    match text.parse::<QuarterHour>() {
+        Ok(q) => Ok(q.start()),
+        Err(bilarem::Error::MisalignedQuarterHour { instant }) => Ok(instant),
+        Err(e) => Err(e),
+    }
+}
+
 fn answer(request: &[u8]) -> Result<Response, String> {
     let r: Request = serde_json::from_slice(request).map_err(|e| format!("The form: {e}"))?;
-    let start: QuarterHour = r.start.parse().map_err(|e| format!("Measure start: {e}"))?;
-    let end: QuarterHour = r.end.parse().map_err(|e| format!("Measure end: {e}"))?;
-    let measure = Measure::new(start.start(), end.start(), r.direction)
+    let start = instant(&r.start).map_err(|e| format!("Measure start: {e}"))?;
+    let end = instant(&r.end).map_err(|e| format!("Measure end: {e}"))?;
+    let measure = Measure::covering(start, end, r.direction)
         .and_then(|m| m.with_ramps(r.ramp_before, r.ramp_after))
         .map_err(|e| format!("Measure: {e}"))?;
     let rows = rows_from_csv(&r.rows_csv).map_err(|e| format!("Rows: {e}"))?;
@@ -202,6 +212,16 @@ mod tests {
         assert_eq!((len, output()), (out.len(), OUTPUT.with_borrow(|o| o.as_ptr())));
         assert!(out.contains("\"total_kwh\":\"1297.50\""));
         assert!(out.contains("\"comparison\":null"));
+    }
+
+    #[test]
+    fn instructions_cover_whole_quarter_hours() {
+        let r = response(
+            &request("")
+                .replace("14.07.2026 10:00", "14.07.2026 10:07")
+                .replace("14.07.2026 11:00", "14.07.2026 10:52"),
+        );
+        assert_eq!(r["total_kwh"], "1297.50");
     }
 
     #[test]

@@ -187,3 +187,17 @@ fn sr_003_ramps_past_the_range_are_an_error() {
         Measure::new(at("-009999-01-03T00:00Z"), at("-009999-01-03T00:15Z"), Direction::Negative).unwrap();
     assert!(matches!(m.with_ramps(1_000_000, 0), Err(bilarem::Error::TimeOutOfRange)));
 }
+
+/// Every quarter hour in which the instruction is valid, fully or partly, counts whole
+/// (the decision's reasons, p. 26).
+#[test]
+fn an_instruction_covers_whole_quarter_hours() {
+    let covering = |a: &str, b: &str| Measure::covering(at(a), at(b), Direction::Negative);
+    assert_eq!(covering("2026-07-14T10:15+02:00", "2026-07-14T11:00+02:00").unwrap(), instructed());
+    assert_eq!(covering("2026-07-14T10:29:59+02:00", "2026-07-14T10:30:01+02:00").unwrap().len(), 2);
+    assert_eq!(covering("2026-07-14T10:20+02:00", "2026-07-14T10:21+02:00").unwrap().len(), 1);
+    assert!(matches!(
+        covering("2026-07-14T10:20+02:00", "2026-07-14T10:20+02:00"),
+        Err(bilarem::Error::EmptyMeasure { .. })
+    ));
+}

@@ -126,7 +126,9 @@ no default: you pass `Averaging`. For the simplified method the data carry one s
 quarter hour and the two readings agree.
 
 The curve itself (density corrections, hub-height extrapolation, forecasts) is physics and
-not part of the rule; bilarem only reads the certified points.
+not part of the rule; bilarem only reads the certified points. The wind speed at hub
+height comes from the [`renewables`](https://crates.io/crates/renewables) crate or the
+weather provider.
 
 ## The flat-rate method (3.2.2.3)
 

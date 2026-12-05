@@ -11,6 +11,24 @@ msrv := `sed -n 's/^rust-version *= *"\(.*\)"/\1/p' Cargo.toml`
 default:
     @just --list
 
+# 🩺 What is missing for `just ci`, with the command that installs it
+doctor:
+    #!/usr/bin/env bash
+    missing=0
+    need() { if ! eval "$2" >/dev/null 2>&1; then echo "missing: $1 → $3"; missing=1; fi; }
+    need cargo "command -v cargo" "https://rustup.rs"
+    need "wasm32 target" "rustup target list --installed | grep -qx wasm32-unknown-unknown" "rustup target add wasm32-unknown-unknown"
+    need cargo-deny "command -v cargo-deny" "cargo install cargo-deny"
+    need python3 "command -v python3" "your package manager (the oracle needs only the standard library)"
+    need "MSRV {{ msrv }}" "rustup toolchain list | grep -q '^{{ msrv }}'" "rustup toolchain install {{ msrv }} (for just msrv)"
+    need zola "command -v zola" "https://www.getzola.org (for just site)"
+    [ "$missing" = 0 ] && echo "✅ everything just ci needs is installed"; exit 0
+
+# 🎬 Settle and compare the README example from files, with the command
+demo:
+    cargo run -q --features cli -- settle examples/data/case.json --rows examples/data/rows.csv
+    -cargo run -q --features cli -- compare examples/data/case.json examples/data/theirs.csv --rows examples/data/rows.csv
+
 # ✅ The CI gate, exactly — CI's `gate` job runs `just ci`
 ci: fmt-check lint test oracle doc wasm package deny
     @echo "✅ all checks passed"

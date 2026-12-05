@@ -95,6 +95,10 @@ offers, never a partial result.
 
 ## Ramps
 
+An instruction that starts or ends inside a quarter hour counts each quarter hour it
+touches whole (the decision's reasons, p. 26): `Measure::covering(start, end, direction)`
+takes the instruction's own instants.
+
 A measure is settled over its balancing period: the instructed quarter hours plus the
 ramps it caused before and after (BilAReM 2). Name them:
 `Measure::new(start, end, direction)?.with_ramps(1, 1)?`. Each ramp quarter hour needs a

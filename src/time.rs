@@ -263,7 +263,8 @@ pub struct Measure {
 }
 
 impl Measure {
-    /// A measure from `start` to `end` (exclusive), both quarter-hour starts.
+    /// A measure from `start` to `end` (exclusive), both quarter-hour starts; for an
+    /// instruction's own instants, [`Measure::covering`].
     ///
     /// # Errors
     ///
@@ -276,6 +277,33 @@ impl Measure {
             return Err(Error::EmptyMeasure { start, end });
         }
         let last = after.prev().ok_or(Error::TimeOutOfRange)?;
+        Ok(Self { start: first, last, instructed_start: first, instructed_last: last, direction })
+    }
+
+    /// The measure of an instruction valid from `start` to `end` at any instants: every
+    /// quarter hour in which it is valid "vollständig oder zeitweise" counts whole (the
+    /// decision's reasons, p. 26).
+    ///
+    /// ```
+    /// use bilarem::{Direction, Measure};
+    ///
+    /// let m = Measure::covering("2026-09-14T12:07Z".parse()?, "2026-09-14T12:52Z".parse()?, Direction::Negative)?;
+    /// assert_eq!(m, Measure::new("2026-09-14T12:00Z".parse()?, "2026-09-14T13:00Z".parse()?, Direction::Negative)?);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// [`Error::EmptyMeasure`] if `end ≤ start`; [`Error::TimeOutOfRange`] at the ends of
+    /// the representable range.
+    pub fn covering(start: Timestamp, end: Timestamp, direction: Direction) -> Result<Self> {
+        if end <= start {
+            return Err(Error::EmptyMeasure { start, end });
+        }
+        let first = QuarterHour::containing(start)?;
+        let last_instant =
+            end.checked_sub(SignedDuration::from_nanos(1)).map_err(|_| Error::TimeOutOfRange)?;
+        let last = QuarterHour::containing(last_instant)?;
         Ok(Self { start: first, last, instructed_start: first, instructed_last: last, direction })
     }
 

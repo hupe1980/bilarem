@@ -1,5 +1,8 @@
 # bilarem
 
+> **Experimental.** Pre-1.0: APIs can change. Test with your counterparties before
+> production use.
+
 [![crates.io](https://img.shields.io/crates/v/bilarem.svg)](https://crates.io/crates/bilarem)
 [![docs.rs](https://img.shields.io/docsrs/bilarem)](https://docs.rs/bilarem)
 [![CI](https://github.com/hupe1980/bilarem/actions/workflows/ci.yml/badge.svg)](https://github.com/hupe1980/bilarem/actions/workflows/ci.yml)
@@ -137,8 +140,9 @@ German terms are search aliases in the API docs: search for *Ausfallarbeit*,
 
 `bilarem` computes; it does not exchange. The Redispatch 2.0 messages and processes
 (Abruf, Aktivierung, MaKo deadlines of chapters 4 and 5), reading MSCONS, the weather and
-physics behind `P_theo` and `G_i`, and compensation in euros belong to the systems
-around it.
+physics behind `P_theo` and `G_i` (hub-height wind speed, the module plane: the
+[`renewables`](https://crates.io/crates/renewables) crate), and compensation in euros
+belong to the systems around it.
 
 ## Documentation
 
