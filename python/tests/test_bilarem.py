@@ -17,6 +17,8 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import polars as pl
 import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
 
 import bilarem
 
@@ -169,6 +171,7 @@ def test_to_dict_has_no_number_or_instant_left_as_text(ours: bilarem.Settlement)
 
 
 def test_numbers_are_exact_whatever_their_type() -> None:
+    # 007-python-package/SR-002: one door for numbers.
     def total(rated: Any) -> Decimal:
         return bilarem.settle(
             {**CASE, "plant": {"kind": "wind_onshore", "rated_kw": rated}}, ROWS
@@ -199,6 +202,7 @@ def test_nan_is_an_empty_field_and_infinity_an_error() -> None:
 
 
 def test_values_of_no_known_kind_are_type_errors() -> None:
+    # 007-python-package/SR-002: a datetime without a zone is refused, not guessed.
     with pytest.raises(TypeError, match="naive datetime"):
         bilarem.compare(bilarem.settle(CASE, ROWS), {datetime(2026, 7, 14, 10): 1})
     with pytest.raises(TypeError, match="cannot read a object"):
@@ -208,6 +212,7 @@ def test_values_of_no_known_kind_are_type_errors() -> None:
 
 
 def test_csv_errors_list_every_problem_by_place() -> None:
+    # 007-python-package/SR-003: places, never the file's text.
     with pytest.raises(bilarem.CsvError) as caught:
         bilarem.settle(CASE, "quarter,actual_kw\nsoon,9OO\n")
     e = caught.value
@@ -257,3 +262,67 @@ def test_the_package_is_the_crate() -> None:
     for name in ("LICENSE-MIT", "LICENSE-APACHE"):
         assert (ROOT / "python" / name).read_bytes() == (ROOT / name).read_bytes()
     assert bilarem.CLEARING_THRESHOLD_KWH == Decimal(100)
+
+
+def test_a_berlin_time_in_the_repeated_hour_is_refused() -> None:
+    # 007-python-package/SR-002: 02:15 on 25 October 2026 happens twice.
+    with pytest.raises(bilarem.CsvError) as caught:
+        bilarem.settle(CASE, "quarter,actual_kw\n2026-10-25 02:15,5\n")
+    assert [p.column for p in caught.value.problems] == ["quarter"]
+
+
+def test_caller_text_in_errors_has_no_control_characters() -> None:
+    # 007-python-package/SR-003: a field name that would clear a terminal.
+    with pytest.raises(bilarem.Error) as caught:
+        bilarem.settle({**CASE, "foo\x1b[2J\n": 1}, ROWS)
+    message = str(caught.value)
+    assert "\x1b" not in message and "\n" not in message
+    assert "foo\\u{1b}[2J\\u{a}" in message
+
+
+def nested(depth: int) -> list[Any]:
+    value: list[Any] = []
+    for _ in range(depth):
+        value = [value]
+    return value
+
+
+def test_deep_nesting_is_refused_not_a_crash() -> None:
+    # 007-python-package/SR-001: deeper than any case, far deeper than the native stack.
+    rows = json_rows()
+    rows[0]["actual_kw"] = nested(100_000)
+    with pytest.raises(bilarem.Error, match="nested deeper than 16"):
+        bilarem.settle(CASE, rows)
+    with pytest.raises(bilarem.Error, match="nested deeper"):
+        bilarem.compare(bilarem.settle(CASE, ROWS), [(nested(100_000), 1)])
+
+
+VALUES = st.recursive(
+    st.none()
+    | st.booleans()
+    | st.integers()
+    | st.floats()
+    | st.decimals()
+    | st.text(max_size=20)
+    | st.datetimes(timezones=st.just(UTC))
+    | st.builds(object),
+    lambda inner: (
+        st.lists(inner, max_size=4) | st.dictionaries(st.text(max_size=8), inner, max_size=4)
+    ),
+    max_leaves=30,
+)
+
+
+@settings(max_examples=300, deadline=None)
+@given(case=VALUES, rows=VALUES | st.text(max_size=200), theirs=VALUES | st.text(max_size=200))
+def test_any_value_gives_a_result_or_an_error(case: Any, rows: Any, theirs: Any) -> None:
+    # 007-python-package/SR-001: whatever is passed, the interpreter keeps running.
+    for call in (
+        lambda: bilarem.settle(case, rows),
+        lambda: bilarem.settle({**CASE, "rows": case}, rows),
+        lambda: bilarem.compare(bilarem.settle(CASE, ROWS), theirs),
+    ):
+        try:
+            call()
+        except (bilarem.Error, TypeError):
+            pass

@@ -33,6 +33,7 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.hypothesis/
 # The extension maturin develop builds into the package
 python/**/*.so
 python/**/*.pyd

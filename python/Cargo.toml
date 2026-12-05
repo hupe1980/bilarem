@@ -6,6 +6,7 @@ edition = "2024"
 rust-version = "1.85"
 description = "The Python package bilarem: the crate behind a typed Python module"
 license = "MIT OR Apache-2.0"
+repository = "https://github.com/hupe1980/bilarem"
 publish = false
 # The Python package's description too (`readme` is dynamic in pyproject.toml).
 readme = "README.md"

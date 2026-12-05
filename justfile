@@ -69,6 +69,8 @@ python:
     .venv/bin/mypy src/bilarem tests
     .venv/bin/python -m mypy.stubtest bilarem
     .venv/bin/pytest -q
+    rm -rf target/dist && .venv/bin/maturin build -q -o target/dist && .venv/bin/maturin sdist -o target/dist
+    BILAREM_DIST=target/dist .venv/bin/pytest -q tests/test_distribution.py
 
 # 🧮 The independent recomputation (constitution IV): Python `decimal` from the text's formulas
 oracle:

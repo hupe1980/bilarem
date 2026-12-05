@@ -56,6 +56,7 @@ strict = true
 # `just python`: build, test, type-check.
 [dependency-groups]
 dev = [
+    "hypothesis>=6.140",
     "maturin>=1.16,<2",
     "mypy>=1.18",
     "pandas>=2.2",

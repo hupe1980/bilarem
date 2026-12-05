@@ -434,6 +434,14 @@ fn csv_text(v: &Bound<'_, PyAny>) -> PyResult<Option<String>> {
 /// writes them: an `int` or `Decimal` exactly, a `float` as Python prints it; NaN and
 /// `None` are absent. A `datetime` must know its offset.
 fn to_json(v: &Bound<'_, PyAny>) -> PyResult<Value> {
+    value(v, 0)
+}
+
+/// Deeper than any case (case → rows → row → limit is four), shallow enough that the
+/// native stack never runs out.
+const MAX_DEPTH: usize = 16;
+
+fn value(v: &Bound<'_, PyAny>, depth: usize) -> PyResult<Value> {
     let py = v.py();
     if v.is_none() {
         return Ok(Value::Null);
@@ -465,17 +473,25 @@ fn to_json(v: &Bound<'_, PyAny>) -> PyResult<Value> {
         }
         return Ok(Value::String(v.call_method0("isoformat")?.extract()?));
     }
+    let nested =
+        v.cast::<PyMapping>().is_ok() || v.is_instance_of::<PyList>() || v.is_instance_of::<PyTuple>();
+    if nested && depth >= MAX_DEPTH {
+        return Err(Error::new_err(format!(
+            "a value nested deeper than {MAX_DEPTH} levels: the case format uses four (https://hupe1980.github.io/bilarem/docs/data/)"
+        )));
+    }
+    let depth = depth.saturating_add(1);
     if let Ok(m) = v.cast::<PyMapping>() {
         let mut out = serde_json::Map::new();
         for item in m.items()?.try_iter()? {
             let (k, x): (Bound<'_, PyAny>, Bound<'_, PyAny>) = item?.extract()?;
             let k: String = k.extract().map_err(|_| PyTypeError::new_err("mapping keys must be str"))?;
-            out.insert(k, to_json(&x)?);
+            out.insert(k, value(&x, depth)?);
         }
         return Ok(Value::Object(out));
     }
     if v.is_instance_of::<PyList>() || v.is_instance_of::<PyTuple>() {
-        return v.try_iter()?.map(|x| to_json(&x?)).collect::<PyResult<Vec<_>>>().map(Value::Array);
+        return v.try_iter()?.map(|x| value(&x?, depth)).collect::<PyResult<Vec<_>>>().map(Value::Array);
     }
     // NumPy scalars and the like.
     if v.hasattr("__index__")? {
@@ -566,7 +582,17 @@ fn text(x: &impl Serialize) -> String {
 
 /// A case, row or value of the wrong shape.
 fn shape(place: &str, e: &serde_json::Error) -> PyErr {
-    Error::new_err(format!("{place}: {e} (https://hupe1980.github.io/bilarem/docs/data/)"))
+    // serde quotes the caller's text (an unknown field, a bad variant): no control
+    // character of it reaches a log or a terminal.
+    let mut quoted = String::new();
+    for c in e.to_string().chars() {
+        if c.is_control() {
+            quoted.extend(c.escape_unicode());
+        } else {
+            quoted.push(c);
+        }
+    }
+    Error::new_err(format!("{place}: {quoted} (https://hupe1980.github.io/bilarem/docs/data/)"))
 }
 
 /// A library error as `bilarem.Error` or `bilarem.CsvError`, with its data.

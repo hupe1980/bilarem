@@ -104,6 +104,39 @@ jobs:
           packages-dir: dist
           skip-existing: true
 
+  # What PyPI serves: every file attested by this workflow, and the package installed
+  # from PyPI passes the tests.
+  pypi-check:
+    name: PyPI install
+    needs: pypi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Every file is attested by release.yml
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
+          files=$(curl -fsSL --retry 5 "https://pypi.org/pypi/bilarem/$version/json" | jq -r '.urls[].filename')
+          [ "$(echo "$files" | wc -l)" -ge 9 ]
+          for f in $files; do
+            curl -fsSL --retry 5 "https://pypi.org/integrity/bilarem/$version/$f/provenance" |
+              jq -e --arg repo "$GITHUB_REPOSITORY" '.attestation_bundles[].publisher
+                | select(.kind == "GitHub" and .repository == $repo and .workflow == "release.yml")' >/dev/null
+          done
+      - name: Install from PyPI and test
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
+          for attempt in 1 2 3 4 5 6; do
+            python -m pip install --no-cache-dir --only-binary bilarem "bilarem==$version" && break
+            sleep 20
+          done
+          python -m pip install hypothesis pandas polars pytest
+          python -m pytest -q python/tests
+
   # The `bilarem` command for GitHub Releases and Homebrew.
   build:
     name: Build (${{ matrix.target }})
