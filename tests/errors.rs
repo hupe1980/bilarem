@@ -63,6 +63,12 @@ fn input_conversion_rounds_once_and_refuses_non_finite() {
     assert_eq!(input::kw(0.1 + 0.2).unwrap(), dec!(0.3));
     assert_eq!(input::kw(-0.0005).unwrap(), dec!(-0.001));
     assert_eq!(input::kw_per_m2(0.61895).unwrap(), dec!(0.619));
+    assert_eq!(input::m_per_s(7.125).unwrap(), dec!(7.13));
+    assert_eq!(input::m_per_s(0.1 + 0.2).unwrap(), dec!(0.3));
+    assert_eq!(input::m_per_s(-0.0).unwrap().to_string(), "0", "no negative zero");
+    assert_eq!(input::m_per_s(-0.004).unwrap(), Decimal::ZERO, "rounds to 0, not negative");
+    assert!(matches!(input::m_per_s(-0.005), Err(Error::Negative { field: "speed_ms", .. })));
+    assert!(matches!(input::m_per_s(f64::NAN), Err(Error::NotFinite { .. })));
     for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
         assert!(matches!(input::kw(bad), Err(Error::NotFinite { .. })));
     }

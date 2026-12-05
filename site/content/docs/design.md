@@ -12,8 +12,8 @@ bilarem produces the number both parties of a settlement get when they follow th
 
 - **Exact.** Every quantity is a `rust_decimal::Decimal`: 28 significant digits, no binary
   fractions. A formula computes one quotient, multiplied first. Floating-point values enter
-  only through `input::kw` and `input::kw_per_m2`, which take the shortest decimal form of
-  the float and round once.
+  only through `input::kw`, `input::kw_per_m2` and `input::m_per_s`, which take the
+  shortest decimal form of the float and round once.
 - **Total.** Every function returns a value or an `Error` for every input; none panics.
   Arithmetic is checked, loops are bounded, inputs out of the text's domain are refused.
   Clippy lints deny `unwrap`, `expect`, `panic`, indexing and unchecked arithmetic in the

@@ -11,6 +11,8 @@ All notable changes to this crate. The format follows
 - `Measure::covering(start, end, direction)`: an instruction at any instants covers every
   quarter hour it touches, whole (the decision's reasons, p. 26). The calculator takes
   the instruction's times this way.
+- `input::m_per_s(f64)`: a wind speed from a float, to 0.01 m/s, half away from zero;
+  NaN and negatives refused.
 
 ## 0.3.0 (2026-12-05)
 

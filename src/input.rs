@@ -1,5 +1,7 @@
 //! The one door for binary floats: physics crates and SCADA exports hand over
-//! `f64`; the rules take exact decimals. Both parties convert the same way.
+//! `f64`; the rules take exact decimals. Both parties convert the same way: the shortest
+//! decimal form of the float, rounded once, half away from zero (power to 1 W, irradiance
+//! to 0.1 W/m², wind speed to 0.01 m/s).
 
 use rust_decimal::{Decimal, RoundingStrategy};
 
@@ -33,6 +35,30 @@ pub fn kw(value: f64) -> Result<Decimal> {
 /// [`Error::NotFinite`] for NaN, infinities and magnitudes beyond a decimal.
 pub fn kw_per_m2(value: f64) -> Result<Decimal> {
     convert(value, 4, "kw_per_m2")
+}
+
+/// A wind speed in m/s from an `f64`, to 0.01 m/s, half away from zero: finer than the
+/// 0.1 m/s [`CertifiedCurve`](crate::wind::CertifiedCurve) reads at, so a Wind-Bin mean
+/// of many samples keeps its precision.
+///
+/// ```
+/// use rust_decimal_macros::dec;
+///
+/// assert_eq!(bilarem::input::m_per_s(7.125)?, dec!(7.13));
+/// assert!(bilarem::input::m_per_s(-0.5).is_err());
+/// # Ok::<(), bilarem::Error>(())
+/// ```
+///
+/// # Errors
+///
+/// [`Error::NotFinite`] for NaN, infinities and magnitudes beyond a decimal;
+/// [`Error::Negative`] below 0.
+pub fn m_per_s(value: f64) -> Result<Decimal> {
+    let speed = convert(value, 2, "speed_ms")?;
+    if speed < Decimal::ZERO {
+        return Err(Error::Negative { field: "speed_ms", value: speed });
+    }
+    Ok(speed.abs())
 }
 
 fn convert(value: f64, dp: u32, field: &'static str) -> Result<Decimal> {
