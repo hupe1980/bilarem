@@ -1,14 +1,21 @@
 [package]
 name = "bilarem-python"
-version.workspace = true
+# The crate's version: `just python` and the release check that they agree.
+version = "0.4.0"
 edition = "2024"
 rust-version = "1.85"
 description = "The Python package bilarem: the crate behind a typed Python module"
 license = "MIT OR Apache-2.0"
 publish = false
+# The Python package's description too (`readme` is dynamic in pyproject.toml).
+readme = "README.md"
+# What the sdist takes from this directory.
+include = ["/rust/**/*.rs", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE", "/pyproject.toml",
+           "/src/bilarem/*.py", "/src/bilarem/*.pyi", "/src/bilarem/py.typed"]
 
 [lib]
 name = "bilarem_python"
+path = "rust/lib.rs"
 crate-type = ["cdylib"]
 
 [dependencies]

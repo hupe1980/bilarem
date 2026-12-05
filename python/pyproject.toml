@@ -1,16 +1,16 @@
 [build-system]
-requires = ["maturin>=1.9,<2"]
+requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [project]
 name = "bilarem"
-# From Cargo.toml: the crate's version.
-dynamic = ["version"]
+# Version and description from Cargo.toml.
+dynamic = ["version", "readme"]
 description = "Redispatch 2.0 lost energy (Ausfallarbeit) after BilAReM (BNetzA BK6-23-241), exact and cited"
-readme = "python/README.md"
 requires-python = ">=3.11"
 license = "MIT OR Apache-2.0"
-license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+# The license texts are found as LICENSE-* here: copies of the repository's, kept equal by
+# the tests. (Naming them in `license-files` collides with the crate's in the sdist.)
 keywords = ["redispatch", "bilarem", "ausfallarbeit", "energy", "settlement"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -32,13 +32,15 @@ Repository = "https://github.com/hupe1980/bilarem"
 Changelog = "https://github.com/hupe1980/bilarem/blob/main/CHANGELOG.md"
 
 [tool.maturin]
-manifest-path = "python/Cargo.toml"
-python-source = "python"
+python-source = "src"
 module-name = "bilarem._native"
+locked = true
+# Never a build product or a cache, whatever Git ignores.
+exclude = ["**/__pycache__/**", "**/*.pyc", "**/*.so", "**/*.pyd", "**/*.dylib"]
 features = ["pyo3/extension-module"]
 
 [tool.pytest.ini_options]
-testpaths = ["python/tests"]
+testpaths = ["tests"]
 addopts = "--strict-markers --strict-config"
 filterwarnings = ["error"]
 
@@ -54,7 +56,7 @@ strict = true
 # `just python`: build, test, type-check.
 [dependency-groups]
 dev = [
-    "maturin>=1.9,<2",
+    "maturin>=1.16,<2",
     "mypy>=1.18",
     "pandas>=2.2",
     "pandas-stubs>=2.2",

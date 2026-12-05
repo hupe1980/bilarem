@@ -1,6 +1,6 @@
 [package]
 name = "bilarem"
-version.workspace = true
+version = "0.4.0"
 edition = "2024"
 # MSRV: the oldest rustc the whole suite passes on (CI `msrv` job reads this line).
 # Floor: edition 2024 and jiff 1.1 need 1.85.
@@ -63,13 +63,11 @@ unimplemented = "deny"
 opt-level = 2
 
 # Own workspace root, so cargo does not walk up to a parent workspace. `web` is the
-# site's calculator, `python` the Python package; neither is published to crates.io.
+# site's calculator (not published). `python` is a workspace of its own, so maturin
+# builds the Python package from that directory.
 [workspace]
-members = ["web", "python"]
-
-# The crate and the Python package share one version.
-[workspace.package]
-version = "0.4.0"
+members = ["web"]
+exclude = ["python"]
 
 # The calculator's module: small over fast.
 [profile.wasm]

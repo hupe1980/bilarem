@@ -15,11 +15,18 @@ ignore       = []
 # added deliberately, never by wildcard.
 allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
 confidence-threshold = 0.93
+# The Python package (python/): PyO3's build and serde_json's ordered maps.
+exceptions = [
+    { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
+    { crate = "foldhash", allow = ["Zlib"] },
+]
 
 [bans]
 # Duplicates are a build-time cost, not a defect: report, don't fail.
 multiple-versions = "warn"
 wildcards         = "deny"
+# A path dependency of an unpublished crate (the Python package on the crate).
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"

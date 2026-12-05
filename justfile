@@ -55,15 +55,20 @@ test:
     cargo build --locked -p bilarem-web --target wasm32-unknown-unknown --profile wasm
     BILAREM_WASM={{ justfile_directory() }}/target/wasm32-unknown-unknown/wasm/bilarem_web.wasm cargo test -p bilarem-web
 
-# 🐍 The Python package: built into target/python, linted, typed, its stubs and docs tested
+# 🐍 The Python package (its own Cargo workspace in python/): built into python/.venv,
+#    linted, typed, its stubs and docs tested, its sdist checked
+[working-directory: 'python']
 python:
-    uv venv -q --allow-existing --python 3.11 target/python
-    VIRTUAL_ENV=target/python uv pip install -q --group pyproject.toml:dev
-    VIRTUAL_ENV=target/python target/python/bin/maturin develop -q --uv --locked
-    target/python/bin/ruff format --check python && target/python/bin/ruff check python
-    target/python/bin/mypy python/bilarem python/tests
-    target/python/bin/python -m mypy.stubtest bilarem
-    target/python/bin/pytest -q
+    cargo fmt -- --check
+    cargo clippy --locked --all-targets -- -D warnings
+    cd .. && cargo deny --manifest-path python/Cargo.toml check
+    uv venv -q --allow-existing --python 3.11
+    uv pip install -q --group dev
+    .venv/bin/maturin develop -q --uv
+    .venv/bin/ruff format --check . && .venv/bin/ruff check .
+    .venv/bin/mypy src/bilarem tests
+    .venv/bin/python -m mypy.stubtest bilarem
+    .venv/bin/pytest -q
 
 # 🧮 The independent recomputation (constitution IV): Python `decimal` from the text's formulas
 oracle:

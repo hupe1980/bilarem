@@ -36,3 +36,7 @@ __pycache__/
 # The extension maturin develop builds into the package
 python/bilarem/*.so
 python/bilarem/*.pyd
+
+# The Python package's own build
+python/target/
+.venv/

@@ -8,8 +8,9 @@ Guidance for coding agents (and people) working in this repository.
 BK6-23-241) as exact, total functions, and a measure settled in one call. The library has
 no I/O and no clock. Around it: the `bilarem` command (`src/bin`, feature `cli`), the
 site's calculator (`web/`, the library compiled to WebAssembly) and the Python package
-(`python/`, PyO3; package and stubs in `python/bilarem`). The weather and physics
-behind `P_theo` and `G_i` are the `renewables` crate's; message exchange is mako's.
+(`python/`, a Cargo workspace of its own: PyO3 in `python/rust`, the package and its
+stubs in `python/src/bilarem`). The weather and physics behind `P_theo` and `G_i` are
+the `renewables` crate's; message exchange is mako's.
 
 ## Commands
 
@@ -18,7 +19,7 @@ behind `P_theo` and `G_i` are the `renewables` crate's; message exchange is mako
 | `just doctor` | lists missing tools with the command that installs them |
 | `just demo` | settles and compares the README example from `examples/data` |
 | `just test` | all Rust tests with and without features, the calculator module included |
-| `just python` | builds the Python package into `target/python`; ruff, mypy, stubtest, pytest (needs `uv`) |
+| `just python` | the Python package in `python/.venv`: fmt, clippy, deny, ruff, mypy, stubtest, pytest (needs `uv`) |
 | `just lint` | clippy with warnings denied, the library's purity rules included |
 | `just fmt` | formats |
 | `just ci` | everything CI gates on: fmt, lint, test, python, oracle, docs, wasm, package, deny |
