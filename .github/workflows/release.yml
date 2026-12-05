@@ -3,6 +3,9 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # By hand, from main: only the Python package of the version in Cargo.toml, e.g. when
+  # PyPI failed at the release.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,6 +25,7 @@ jobs:
   publish:
     name: Publish crate
     needs: ci
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     environment: crates-io
     permissions:
@@ -67,6 +71,7 @@ jobs:
   pypi:
     name: Publish to PyPI
     needs: python
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -77,11 +82,21 @@ jobs:
           pattern: python-*
           merge-multiple: true
           path: dist
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: Cargo.toml
+          path: source
       - name: Check the version
         run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' source/Cargo.toml)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag must match the version v$version"
+            exit 1
+          fi
           ls dist
-          if ls dist | grep -v -- "-${GITHUB_REF_NAME#v}[-.]"; then
-            echo "::error::Every file must be version ${GITHUB_REF_NAME#v}"
+          if ls dist | grep -v -- "-${version}[-.]"; then
+            echo "::error::Every file must be version $version"
             exit 1
           fi
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
@@ -93,6 +108,7 @@ jobs:
   build:
     name: Build (${{ matrix.target }})
     needs: ci
+    if: github.event_name == 'push'
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
