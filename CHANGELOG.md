@@ -4,7 +4,7 @@ All notable changes to this crate. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.5.0 (2026-12-05)
 
 ### Added
 
@@ -15,6 +15,8 @@ All notable changes to this crate. The format follows
 
 ### Changed
 
+- The command escapes control characters in its errors: a field name from the caller's
+  file can no longer reach the terminal as an escape sequence.
 - Python: a value nested deeper than 16 levels is a `bilarem.Error`, and control
   characters of caller text quoted in an error are escaped.
 

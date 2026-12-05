@@ -52,10 +52,24 @@ fn main() -> ExitCode {
             code
         }
         Err(message) => {
-            eprintln!("bilarem: {message}");
+            eprintln!("bilarem: {}", escaped(&message));
             ExitCode::from(2)
         }
     }
+}
+
+/// The message with control characters escaped: a field name from the caller's file can
+/// carry terminal sequences.
+fn escaped(message: &str) -> String {
+    let mut out = String::with_capacity(message.len());
+    for c in message.chars() {
+        if c.is_control() {
+            out.extend(c.escape_unicode());
+        } else {
+            out.push(c);
+        }
+    }
+    out
 }
 
 fn run(args: &[String]) -> Result<(String, ExitCode), String> {

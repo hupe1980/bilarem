@@ -77,6 +77,12 @@ fn sr_006_errors_exit_2() {
     }
     let out = bilarem(&["settle", "-", "--rows", "-"], include_str!("../examples/data/case.json"));
     assert_eq!(text(&out.stderr), "bilarem: standard input can be read only once\n");
+    let hostile = r#"{"measure":{"start":"2026-07-14T10:00+02:00","end":"2026-07-14T11:00+02:00","direction":"negative"},"plant":{"kind":"wind_onshore","rated_kw":"3000"},"method":"simplified","fo\u001b[2J\no":1}"#;
+    let out = bilarem(&["settle", "-"], hostile);
+    assert_eq!(out.status.code(), Some(2));
+    let stderr = text(&out.stderr);
+    assert!(stderr.contains(r"fo\u{1b}[2J\u{a}o"), "{stderr}");
+    assert!(!stderr.trim_end().chars().any(char::is_control), "{stderr}");
     let out = bilarem(&["--help"], "");
     assert_eq!(out.status.code(), Some(0));
     assert!(text(&out.stdout).contains("bilarem compare <case.json> <theirs.csv>"));
