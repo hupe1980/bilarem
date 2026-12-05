@@ -1,0 +1,358 @@
+//! Quarter hours, measures and the two clocks of BilAReM: the Berlin calendar for days and
+//! months, UTC+1 all year for the solar plant-factor table.
+
+use core::fmt;
+use core::str::FromStr;
+
+use jiff::civil::{Date, DateTime};
+use jiff::tz::{self, TimeZone};
+use jiff::{SignedDuration, Timestamp};
+
+use crate::error::{Error, Result};
+
+/// Europe/Berlin, compiled in: no host database, no runtime lookup.
+static BERLIN: TimeZone = tz::get!("Europe/Berlin");
+
+const QUARTER_SECONDS: i64 = 900;
+const QUARTER: SignedDuration = SignedDuration::from_mins(15);
+
+/// One quarter hour of the settlement grid, identified by its start instant.
+///
+/// The instant is on a 15-minute UTC boundary (which is also one in Berlin); a quarter
+/// hour knows its Berlin day and month and its UTC+1 clock time, so no caller chooses an
+/// offset. Parse it from RFC 3339 with any offset: `"2026-09-14T14:00+02:00"` and
+/// `"2026-09-14T12:00Z"` are the same quarter hour.
+///
+/// ```
+/// use bilarem::QuarterHour;
+///
+/// let q: QuarterHour = "2026-09-30T22:30Z".parse()?;
+/// assert_eq!(q.berlin_date().to_string(), "2026-10-01"); // 00:30 in Berlin
+/// assert_eq!(q.to_string(), "2026-10-01 00:30+02:00");
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[doc(alias = "Viertelstunde")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "Timestamp", into = "Timestamp"))]
+pub struct QuarterHour(Timestamp);
+
+impl QuarterHour {
+    /// The quarter hour starting at `start`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::MisalignedQuarterHour`] off a quarter-hour start (or with sub-seconds);
+    /// [`Error::TimeOutOfRange`] if the quarter hour's end cannot be represented.
+    pub fn new(start: Timestamp) -> Result<Self> {
+        let aligned = start.subsec_nanosecond() == 0
+            && start.as_second().checked_rem_euclid(QUARTER_SECONDS) == Some(0);
+        if !aligned {
+            return Err(Error::MisalignedQuarterHour { instant: start });
+        }
+        start.checked_add(QUARTER).map_err(|_| Error::TimeOutOfRange)?;
+        Ok(Self(start))
+    }
+
+    /// The quarter hour containing `instant`.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::TimeOutOfRange`] at the ends of the representable range.
+    pub fn containing(instant: Timestamp) -> Result<Self> {
+        let s = instant.as_second();
+        let offset = s.checked_rem_euclid(QUARTER_SECONDS).ok_or(Error::TimeOutOfRange)?;
+        let start = s.checked_sub(offset).ok_or(Error::TimeOutOfRange)?;
+        Self::new(Timestamp::from_second(start).map_err(|_| Error::TimeOutOfRange)?)
+    }
+
+    /// The start instant.
+    #[must_use]
+    pub const fn start(self) -> Timestamp {
+        self.0
+    }
+
+    /// The end instant (exclusive), 15 minutes after the start.
+    #[must_use]
+    pub fn end(self) -> Timestamp {
+        // Representable: checked in `new`.
+        self.0.checked_add(QUARTER).unwrap_or(self.0)
+    }
+
+    /// The next quarter hour, `None` at the end of the representable range.
+    #[must_use]
+    pub fn next(self) -> Option<Self> {
+        Self::new(self.end()).ok()
+    }
+
+    /// The previous quarter hour, `None` at the start of the representable range.
+    #[must_use]
+    pub fn prev(self) -> Option<Self> {
+        Self::new(self.0.checked_sub(QUARTER).ok()?).ok()
+    }
+
+    /// The settlement day: the Berlin calendar day the quarter hour lies in.
+    #[doc(alias = "Liefertag")]
+    #[must_use]
+    pub fn berlin_date(self) -> Date {
+        BERLIN.to_datetime(self.0).date()
+    }
+
+    /// The Berlin wall-clock time of the start.
+    #[must_use]
+    pub fn berlin_datetime(self) -> DateTime {
+        BERLIN.to_datetime(self.0)
+    }
+
+    /// The start on the UTC+1 clock (MEZ all year), the clock of the solar plant-factor
+    /// table (BilAReM 3.2.4.3).
+    #[doc(alias = "MEZ")]
+    #[must_use]
+    pub fn utc_plus_one(self) -> DateTime {
+        tz::offset(1).to_datetime(self.0)
+    }
+
+    /// Whole quarter hours from `self` to `later` (negative if `later` is earlier).
+    pub(crate) fn quarters_until(self, later: Self) -> i64 {
+        later.0.as_second().saturating_sub(self.0.as_second()).checked_div(QUARTER_SECONDS).unwrap_or(0)
+    }
+}
+
+impl TryFrom<Timestamp> for QuarterHour {
+    type Error = Error;
+
+    fn try_from(start: Timestamp) -> Result<Self> {
+        Self::new(start)
+    }
+}
+
+impl From<QuarterHour> for Timestamp {
+    fn from(q: QuarterHour) -> Self {
+        q.0
+    }
+}
+
+impl FromStr for QuarterHour {
+    type Err = Error;
+
+    /// RFC 3339 with an offset (`Z`, `+01:00`, `+02:00`).
+    fn from_str(s: &str) -> Result<Self> {
+        let ts: Timestamp = s.parse().map_err(|_| Error::TimeOutOfRange)?;
+        Self::new(ts)
+    }
+}
+
+impl QuarterHour {
+    /// Berlin local time with its offset; `sep` between date and time, `seconds` adds
+    /// `:00` (RFC 3339).
+    pub(crate) fn write_berlin(self, f: &mut impl fmt::Write, sep: char, seconds: bool) -> fmt::Result {
+        let dt = BERLIN.to_datetime(self.0);
+        let secs = BERLIN.to_offset(self.0).seconds();
+        let sign = if secs < 0 { '-' } else { '+' };
+        let abs = secs.unsigned_abs();
+        write!(f, "{}{sep}{:02}:{:02}", dt.date(), dt.hour(), dt.minute())?;
+        if seconds {
+            f.write_str(":00")?;
+        }
+        write!(f, "{sign}{:02}:{:02}", abs / 3600, abs % 3600 / 60)
+    }
+}
+
+impl fmt::Display for QuarterHour {
+    /// Berlin local time with its offset, e.g. `2026-09-14 14:00+02:00`.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.write_berlin(f, ' ', false)
+    }
+}
+
+/// The direction of a redispatch measure (BilAReM 3).
+#[doc(alias = "Redispatchrichtung")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum Direction {
+    /// Generation lowered (curtailment) or consumption raised: lost energy ≥ 0.
+    #[doc(alias = "negativer Redispatch")]
+    Negative,
+    /// Generation raised or consumption lowered: lost energy ≤ 0 (Mehrarbeit).
+    #[doc(alias = "positiver Redispatch")]
+    Positive,
+}
+
+impl fmt::Display for Direction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Negative => "negative redispatch",
+            Self::Positive => "positive redispatch",
+        })
+    }
+}
+
+/// One redispatch measure against a TR: start, exclusive end and direction.
+///
+/// The anchors of the comparison window: before the measure counts from the quarter hour
+/// in which it begins, after it from the one in which it ends ("beginnt bzw. endet",
+/// 3.2.2.1).
+///
+/// ```
+/// use bilarem::{Direction, Measure};
+///
+/// let m = Measure::new("2026-09-14T12:00Z".parse()?, "2026-09-14T13:00Z".parse()?, Direction::Negative)?;
+/// assert_eq!(m.len(), 4);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+#[doc(alias = "Redispatch-Maßnahme")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(try_from = "RawMeasure", into = "RawMeasure"))]
+pub struct Measure {
+    start: QuarterHour,
+    last: QuarterHour,
+    direction: Direction,
+}
+
+impl Measure {
+    /// A measure from `start` to `end` (exclusive), both quarter-hour starts.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::MisalignedQuarterHour`] for an unaligned instant; [`Error::EmptyMeasure`]
+    /// if `end ≤ start`.
+    pub fn new(start: Timestamp, end: Timestamp, direction: Direction) -> Result<Self> {
+        let first = QuarterHour::new(start)?;
+        let after = QuarterHour::new(end)?;
+        if after <= first {
+            return Err(Error::EmptyMeasure { start, end });
+        }
+        let last = after.prev().ok_or(Error::TimeOutOfRange)?;
+        Ok(Self { start: first, last, direction })
+    }
+
+    /// The first quarter hour.
+    #[must_use]
+    pub const fn start(&self) -> QuarterHour {
+        self.start
+    }
+
+    /// The last quarter hour (the one in which the measure ends).
+    #[must_use]
+    pub const fn last_quarter_hour(&self) -> QuarterHour {
+        self.last
+    }
+
+    /// The end instant (exclusive).
+    #[must_use]
+    pub fn end(&self) -> Timestamp {
+        self.last.end()
+    }
+
+    /// The direction.
+    #[must_use]
+    pub const fn direction(&self) -> Direction {
+        self.direction
+    }
+
+    /// Number of quarter hours.
+    #[must_use]
+    #[allow(clippy::len_without_is_empty, reason = "a measure is never empty")]
+    pub fn len(&self) -> usize {
+        usize::try_from(self.start.quarters_until(self.last)).map_or(usize::MAX, |n| n.saturating_add(1))
+    }
+
+    /// Whether `q` lies within the measure.
+    #[must_use]
+    pub fn contains(&self, q: QuarterHour) -> bool {
+        self.start <= q && q <= self.last
+    }
+
+    /// The quarter hours, in order.
+    pub fn quarter_hours(&self) -> impl Iterator<Item = QuarterHour> + '_ {
+        core::iter::successors(Some(self.start), |q| q.next()).take_while(|q| *q <= self.last)
+    }
+}
+
+#[cfg(feature = "serde")]
+#[derive(serde::Serialize, serde::Deserialize)]
+struct RawMeasure {
+    start: Timestamp,
+    end: Timestamp,
+    direction: Direction,
+}
+
+#[cfg(feature = "serde")]
+impl TryFrom<RawMeasure> for Measure {
+    type Error = Error;
+    fn try_from(r: RawMeasure) -> Result<Self> {
+        Self::new(r.start, r.end, r.direction)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl From<Measure> for RawMeasure {
+    fn from(m: Measure) -> Self {
+        Self { start: m.start.start(), end: m.end(), direction: m.direction }
+    }
+}
+
+/// Why a TR could not feed in without restriction ("uneingeschränkt einspeisen",
+/// BilAReM 1): a quarter hour with any of these is not admissible for a comparison window
+/// or day, nor as `P_0`.
+#[doc(alias = "Einspeiseeinschränkung")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
+pub enum Restriction {
+    /// A redispatch measure.
+    #[doc(alias = "Redispatch-Maßnahme")]
+    Redispatch,
+    /// A market-driven adjustment (P_mbA).
+    #[doc(alias = "marktbedingte Anpassung")]
+    MarketAdjustment,
+    /// Unavailability (P_bean below installed).
+    #[doc(alias = "Nichtbeanspruchbarkeit")]
+    Unavailability,
+    /// Any other limitation (permit conditions, planned or unplanned outage).
+    #[doc(alias = "Leistungsbegrenzung")]
+    Other,
+}
+
+/// The four kinds of plant BilAReM 1 distinguishes; fluctuating means wind and solar.
+#[doc(alias = "Anlagenart")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum PlantKind {
+    /// Onshore wind (§ 3 Nr. 48 EEG 2023).
+    #[doc(alias = "Windenergieanlage an Land")]
+    WindOnshore,
+    /// Offshore wind (§ 3 Nr. 49 EEG 2023).
+    #[doc(alias = "Windenergieanlage auf See")]
+    WindOffshore,
+    /// Solar (§ 3 Nr. 41 EEG 2023).
+    #[doc(alias = "Solaranlage")]
+    Solar,
+    /// Everything else: hydro, biomass, CHP, storage.
+    #[doc(alias = "nicht-fluktuierende Erzeugung")]
+    NonFluctuating,
+}
+
+impl fmt::Display for PlantKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::WindOnshore => "onshore wind",
+            Self::WindOffshore => "offshore wind",
+            Self::Solar => "solar",
+            Self::NonFluctuating => "non-fluctuating",
+        })
+    }
+}
+
+impl PlantKind {
+    /// Wind or solar.
+    #[doc(alias = "fluktuierende Erzeugung")]
+    #[must_use]
+    pub const fn is_fluctuating(self) -> bool {
+        !matches!(self, Self::NonFluctuating)
+    }
+}

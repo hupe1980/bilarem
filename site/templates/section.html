@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="layout">
+  {% include "_sidebar.html" %}
+  <article class="prose">
+    <h1>{{ section.title }}</h1>
+    {{ section.content | safe }}
+    <nav class="toc-list" aria-label="Pages in this section">
+      {% for group in config.extra.groups %}
+      <h2>{{ group }}</h2>
+      <ul>
+      {% for p in section.pages %}{% if p.extra.group == group %}
+        <li><a href="{{ p.permalink }}">{{ p.title }}</a>{% if p.description %}: {{ p.description }}{% endif %}</li>
+      {% endif %}{% endfor %}
+      </ul>
+      {% endfor %}
+    </nav>
+  </article>
+</div>
+{% endblock %}

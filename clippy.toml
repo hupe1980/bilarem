@@ -1,0 +1,45 @@
+# Purity: no clock, environment, file, socket or process in the library; a
+# caller passes the instant in. `just purity` (clippy over `--lib`, part of
+# `just ci`) denies these; `just lint` allows them in tests, which read fixtures.
+# Europe/Berlin is compiled in (`jiff::tz::get!`); a runtime zone lookup would
+# read the host's tz database or a bundle whose version the build does not fix.
+disallowed-methods = [
+    { path = "jiff::Timestamp::now", reason = "take the instant as a parameter" },
+    { path = "jiff::ZonedDateTime::now", reason = "take the instant as a parameter" },
+    { path = "jiff::civil::Date::today", reason = "take the instant as a parameter", allow-invalid = true },
+    { path = "jiff::tz::TimeZone::system", reason = "the zone is compiled in: the compiled-in zone (time.rs)" },
+    { path = "jiff::tz::TimeZone::try_system", reason = "the zone is compiled in: the compiled-in zone (time.rs)" },
+    { path = "jiff::tz::TimeZone::get", reason = "the zone is compiled in: the compiled-in zone (time.rs)" },
+    { path = "jiff::tz::db", reason = "the zone is compiled in: the compiled-in zone (time.rs)" },
+    { path = "jiff::Timestamp::in_tz", reason = "looks the zone up at runtime: QuarterHour::berlin_date()" },
+    { path = "jiff::civil::Date::in_tz", reason = "looks the zone up at runtime", allow-invalid = true },
+    { path = "jiff::civil::DateTime::in_tz", reason = "looks the zone up at runtime" },
+    { path = "std::time::SystemTime::now", reason = "take the instant as a parameter" },
+    { path = "std::time::Instant::now", reason = "no clock in a pure crate" },
+    { path = "std::env::var", reason = "no ambient configuration" },
+    { path = "std::env::var_os", reason = "no ambient configuration" },
+    { path = "std::env::vars", reason = "no ambient configuration" },
+    { path = "std::env::args", reason = "no ambient configuration" },
+    { path = "std::env::current_dir", reason = "no file system" },
+    { path = "std::fs::read", reason = "no file system" },
+    { path = "std::fs::read_to_string", reason = "no file system" },
+    { path = "std::fs::read_dir", reason = "no file system" },
+    { path = "std::fs::write", reason = "no file system" },
+    { path = "std::fs::metadata", reason = "no file system" },
+    { path = "std::fs::create_dir_all", reason = "no file system" },
+    { path = "std::fs::remove_file", reason = "no file system" },
+]
+disallowed-types = [
+    { path = "std::fs::File", reason = "no file system" },
+    { path = "std::fs::OpenOptions", reason = "no file system" },
+    { path = "std::net::TcpStream", reason = "no network" },
+    { path = "std::net::TcpListener", reason = "no network" },
+    { path = "std::net::UdpSocket", reason = "no network" },
+    { path = "std::process::Command", reason = "no subprocess" },
+]
+
+# Tests may index and unwrap; the library may not (Cargo.toml [lints.clippy]).
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true

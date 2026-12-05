@@ -1,5 +1,91 @@
 # Changelog
 
+All notable changes to this crate. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
+[Semantic Versioning](https://semver.org/).
+
+## 0.1.0 (2026-12-05)
+
+The settlement engine: the rules of BilAReM (BNetzA BK6-23-241, 7 May 2026) as exact,
+total functions, and a measure settled in one call.
+
+### Added
+
+- **Settlement** (3, 6.4.3): `settle(measure, plant, method, rows)` settles one TR for one
+  measure: it reports every missing row, duplicate and missing value at once
+  (`Error::Rows`), derives the comparison window, day or `P_0` from the rows, applies the
+  rule to each quarter hour and totals the rounded values. `Settlement` prints a trace
+  table and exports CSV (`Dialect::English`, `Dialect::German` for German Excel).
+  `compare(settlement, theirs)` lists the quarter hours that differ after rounding, with
+  our binding term, and those present on one side only. `Plant`, `Row`, `Basis`.
+- **A grid location** (3.4): `settle_location(settlements, connection_kw, fed_in)` caps
+  every TR behind one grid location per quarter hour on exact values and re-totals each.
+  The cut shows in the trace and the CSV (`SettledQuarter::cut_kwh`); `Location` prints
+  the farm. `Error::NotOneLocation` for mixed or already capped settlements.
+- **Clearing threshold** (Rahmendokument 6.1.5, draft):
+  `Comparison::clearing_threshold_reached()`, `|theirs − ours| ≥ 100 kWh`.
+- **Time**: `QuarterHour` (a UTC instant on a 15-minute boundary), `Measure`, `Direction`,
+  `Restriction`, `PlantKind`. Days and months in Europe/Berlin, the plant factor in UTC+1.
+- **The limit** (3.1): `limit::Limit` for the request, toleration and reference-profile
+  cases.
+- **Wind** (3.2.2): `wind::exact`, `wind::flat_rate`, `wind::comparison_window`,
+  `wind::last_unrestricted` (`P_0`), and `wind::CertifiedCurve`, the certified power-curve
+  lookup with linear interpolation at 0.1 m/s and both readings of "the mean" as
+  `wind::Averaging`.
+- **Wind-Bin** (3.2.3.2): `wind::bin` with bins of 0.5 m/s, the power factor, SCADA
+  statistics, the substitute chain with its source, the loss factor and the composed
+  correction.
+- **Solar** (3.2.4): `solar::exact`, `solar::flat_rate`, `solar::comparison_day`,
+  `solar::plant_factor`.
+- **Non-fluctuating plants** (3.3): `dispatchable::exact`, `dispatchable::flat_rate`.
+- **Overbuild and split** (3, 3.4): `overbuild::cap` and `split::pro_rata` with a named
+  `SplitKey`; parts always sum exactly to the whole.
+- **Methods** (3.2.1, 3.2.3.1, 3.3): `method::applicable` and `method::check` with the
+  reason, `Election` (annual and initial), `flat_rate_switch_end`, and the Wind-Bin
+  election for offshore wind.
+- **Balancing** (2): `BalancingModel`, effective dates, `AssignmentNotice::validate`, the
+  2.1.3 `financial_correction`.
+- **Deadlines** (2.3.2, 3.2.1, 6.3.1, 6.4.3) over the `calendar::WorkingDays` trait, with
+  the MaKo working-day calendar shipped as `calendar::MaKo`.
+- **Results and errors**: `QuarterResult` with every term, the binding term, the limit,
+  the clamp, the chapter and the rule set; one `Error` whose message names the chapter and
+  the text's remedy.
+- `Binding::key`, `Chapter::SOLAR_SIMPLIFIED`, `Display` for `PlantKind`.
+- `round_kwh`, the one rounding (3 decimals of kWh, half away from zero), and
+  `input::kw` / `input::kw_per_m2` to bring `f64` measurements in.
+- Feature `serde`.
+
+### Where bilarem departs from earlier implementations
+
+bilarem replaces the BilAReM engines of `mako-redispatch` and metering's
+`grid::ausfallarbeit`. Where they departed from the final text, the text wins:
+
+- **The previous month is allowed** for the wind comparison window and the solar
+  comparison day. The text excludes only the following month, because actual values may
+  still be corrected until its 4th working day; that reason does not reach back.
+- **Days and months are Berlin's**, derived from the instant. Before, they came from the
+  caller's UTC offset, so a quarter hour at 00:30 on the 1st (Berlin) passed in UTC fell
+  into the previous day and month.
+- **The plant factor reads UTC+1** from the instant. Before, the caller had to convert;
+  passing summer local time shifted every band by an hour.
+- **Multiply first**: `P_VZ,ist × P_theo ÷ P_VZ,theo` and `P_VZ,ist × G_i ÷ G_VZ` are one
+  quotient each. Before, the ratio was divided out first, which can flip a last digit.
+- **The split key is named**: reference yield, site yield or installed capacity, as the
+  text prescribes per case. Before, only installed capacity, and the parts did not
+  always sum to the whole.
+- **Wind-Bin election** for offshore wind: annual, by 30 November, once the bin factors
+  are agreed. It was missing.
+- **A Wind-Bin needs 30 minutes of valid data** as well as three pairs. Before, only the
+  three pairs, which is the same for 10-minute SCADA data but not for 1-minute data.
+- **The solar comparison day**: quarter hours from 10 % of rated power count in the
+  means, but a day qualifies only with one *above* 10 %, as the text's two sentences say.
+- **No panics**: no `expect`, checked arithmetic. Before, an irradiance of `1e-28` kW/m²
+  overflowed and panicked.
+- **Errors carry the remedy**, such as a neighbouring plant's theoretical values when no
+  comparison window exists.
+- **One rounding**, stated: `round_kwh` at the edge. Before, one engine rounded every
+  quarter hour and the other not at all.
+
 ## 0.0.1 (2026-12-05)
 
-- `is_planned_value_effective_date`: BilAReM chapter 2.3.2.
+- Name reserved; `is_planned_value_effective_date` (BilAReM 2.3.2).

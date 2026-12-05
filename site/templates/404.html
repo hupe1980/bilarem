@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Page not found</h1>
+  <p class="lede">The page you were looking for has moved or never existed.</p>
+  <div class="cta">
+    <a class="btn primary" href="{{ get_url(path='@/docs/_index.md') }}">Documentation</a>
+    <a class="btn" href="{{ get_url(path='@/_index.md') }}">Home</a>
+  </div>
+</section>
+{% endblock %}

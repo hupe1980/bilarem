@@ -1,20 +1,59 @@
 [package]
 name = "bilarem"
-version = "0.0.1"
+version = "0.1.0"
 edition = "2024"
+# MSRV: the oldest rustc the whole suite passes on (CI `msrv` job reads this line).
+# Floor: edition 2024 and jiff 1.1 need 1.85.
 rust-version = "1.85"
-description = "Redispatch 2.0 settlement for Rust (BilAReM, BNetzA BK6-23-241): lost energy, balancing models and deadlines; starting with the effective dates"
+description = "Redispatch 2.0 settlement for Rust after BilAReM (BNetzA BK6-23-241): lost energy (Ausfallarbeit), comparison windows, Wind-Bin, methods, balancing models and deadlines, exact and cited"
 documentation = "https://docs.rs/bilarem"
+homepage = "https://hupe1980.github.io/bilarem"
 repository = "https://github.com/hupe1980/bilarem"
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 keywords = ["redispatch", "bilarem", "ausfallarbeit", "energy", "germany"]
-categories = ["science", "date-and-time", "no-std"]
-include = ["/src", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+categories = ["science", "date-and-time", "finance"]
+include = ["/src", "/tests", "/examples", "/README.md", "/CHANGELOG.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
 
-# No dependencies, on purpose.
+# Two runtime dependencies; `serde` only behind its feature.
 [dependencies]
+# Exact decimals; no default features (they are serde + std, and features unify
+# across the consumer's graph). Every operation goes through `checked_*`.
+rust_decimal = { version = "1.43", default-features = false, features = ["std"] }
+# `static` compiles Europe/Berlin in (`tz::get!`): no host database, no failure path.
+jiff = { version = "1.1", default-features = false, features = ["std", "static"] }
+serde = { version = "1.0.221", features = ["derive"], optional = true }
+
+[features]
+default = []
+# Serialize the value types and results. No feature changes a number.
+serde = ["dep:serde", "jiff/serde", "rust_decimal/serde-str"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[dev-dependencies]
+proptest = "1.6"
+rust_decimal_macros = "1.37"
+serde_json = "1"
 
 [lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+# Dependencies optimised in test builds: the timing tests stay meaningful without
+# --release. Profiles of a library do not reach its users.
+[profile.dev.package."*"]
+opt-level = 2
+
+# Own workspace root, so cargo does not walk up to a parent workspace.
+[workspace]
