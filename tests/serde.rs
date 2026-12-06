@@ -65,3 +65,64 @@ fn rows_read_from_json_and_settlements_write_their_total() {
     assert_eq!(json["total_kwh"], "50.00");
     assert_eq!(json["basis"]["kind"], "last_unrestricted");
 }
+
+#[test]
+fn tagged_variants_reject_fields_of_another_variant() {
+    // 009-strict-json/SR-001: refused, not dropped, also on a variant without fields.
+    use bilarem::{deadlines::WeatherOrigin, limit::Limit, method::Election};
+    fn unknown<T: serde::de::DeserializeOwned + std::fmt::Debug>(json: &str, field: &str) {
+        let e = serde_json::from_str::<T>(json).unwrap_err().to_string();
+        assert!(e.contains(&format!("unknown field `{field}`")), "{json}: {e}");
+    }
+    unknown::<Limit>(r#"{"case":"toleration","actual_kw":"300","instructed_kw":"500"}"#, "instructed_kw");
+    unknown::<Election>(
+        r#"{"kind":"annual","method":"exact","declared_on":"2026-11-02","from":"2027-01-01"}"#,
+        "from",
+    );
+    unknown::<WeatherOrigin>(r#"{"origin":"substitute","delivered_on":"2026-11-03"}"#, "delivered_on");
+    unknown::<wind::Correction>(r#"{"kind":"bin","factor":"0.9215","actual_kw":"1"}"#, "actual_kw");
+
+    let sub: WeatherOrigin = serde_json::from_str(r#"{"origin":"substitute"}"#).unwrap();
+    assert_eq!(serde_json::to_string(&sub).unwrap(), r#"{"origin":"substitute"}"#);
+}
+
+#[test]
+fn the_wind_bin_correction_round_trips() {
+    let c = wind::Correction::Bin { factor: dec!(0.9215) };
+    let json = serde_json::to_string(&c).unwrap();
+    assert_eq!(json, r#"{"kind":"bin","factor":"0.9215"}"#);
+    assert_eq!(serde_json::from_str::<wind::Correction>(&json).unwrap(), c);
+}
+
+/// Every type that deserializes rejects unknown fields, or delegates to one that does
+/// (`transparent`, `from`, `try_from`).
+#[test]
+#[allow(clippy::disallowed_methods, reason = "reads the crate's own sources")]
+fn every_deserialized_type_is_strict() {
+    // 009-strict-json/SR-002
+    fn walk(dir: &std::path::Path, bad: &mut Vec<String>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path, bad);
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let lines: Vec<&str> = text.lines().collect();
+            for (i, line) in lines.iter().enumerate() {
+                if !(line.contains("derive(") && line.contains("Deserialize")) {
+                    continue;
+                }
+                let item = lines[i..].iter().position(|l| l.contains("struct ") || l.contains("enum "));
+                let attrs = lines[i..=i + item.unwrap()].join("\n");
+                let strict = ["deny_unknown_fields", "transparent", "from = ", "try_from = "];
+                if !strict.iter().any(|s| attrs.contains(s)) {
+                    bad.push(format!("{}:{}", path.display(), i + 1));
+                }
+            }
+        }
+    }
+    let mut bad = Vec::new();
+    walk(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/src")), &mut bad);
+    assert!(bad.is_empty(), "Deserialize without deny_unknown_fields: {bad:?}");
+}

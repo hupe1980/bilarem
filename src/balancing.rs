@@ -20,7 +20,7 @@ pub const MIGRATION_TARGET: Date = Date::constant(2031, 1, 1);
 #[doc(alias = "Bilanzierungsmodell")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum BalancingModel {
     /// The grid operator balances on the planned operation (2.1).
     #[doc(alias = "Planwertmodell")]
@@ -65,6 +65,7 @@ pub fn next_effective_date(date: Date) -> Result<Date> {
 #[doc(alias = "Zuordnungsmitteilung")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct AssignmentNotice {
     /// The SR's model when the notice is given.
     pub current: BalancingModel,

@@ -14,7 +14,7 @@ use crate::rule_set::RuleSet;
 /// On a tie the term written first in the text's formula is named.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 #[non_exhaustive]
 pub enum Binding {
     /// The corrected theoretical output: `KF × P_theo,i` (wind), `P_VZ,ist ÷ G_VZ × G_i`
@@ -108,6 +108,7 @@ impl fmt::Display for Binding {
 /// One term of a formula's minimum: which, and its value in kW.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Term {
     /// Which term.
     pub binding: Binding,

@@ -10,7 +10,7 @@ use super::{Settlement, kwh3};
 /// key), so no field needs quoting and none can start a spreadsheet formula.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum Dialect {
     /// Comma separator, decimal point, English headers.
     #[default]

@@ -20,6 +20,7 @@ use crate::wind::{Side, bounds, month_of, sorted};
 /// The comparison day's means: `P_VZ,ist` and `G_VZ`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Reference {
     /// `P_VZ,ist`: mean actual feed-in on the comparison day, kW.
     pub actual_kw: Decimal,
@@ -36,6 +37,7 @@ impl From<&ComparisonDay> for Reference {
 /// Inputs of [`exact`] for one quarter hour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct ExactInputs {
     /// `G_i`: mean irradiance in the quarter hour, module plane, kW/m² (≥ 0).
     pub irradiance_kw_m2: Decimal,
@@ -107,6 +109,7 @@ pub fn exact(inputs: &ExactInputs) -> Result<QuarterResult> {
 /// Inputs of [`flat_rate`] for one quarter hour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct FlatRateInputs {
     /// The quarter hour (the plant factor depends on it).
     pub quarter: QuarterHour,
@@ -189,6 +192,7 @@ pub fn plant_factor(quarter: QuarterHour) -> Decimal {
 /// One quarter hour of the TR's own series, offered to [`comparison_day`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Candidate {
     /// The quarter hour; each at most once.
     pub quarter: QuarterHour,
@@ -204,6 +208,7 @@ pub struct Candidate {
 #[doc(alias = "Vergleichstag")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct ComparisonDay {
     /// The Berlin calendar day.
     pub date: Date,

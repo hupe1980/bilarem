@@ -404,7 +404,8 @@ fn x4_f4_one_quotient_multiplied_first_then_one_rounding() {
 fn m20_the_wind_bin_factor_composes_into_the_exact_formula() {
     let kf = bin::correction(dec!(0.95), dec!(0.97)).unwrap();
     assert_eq!(kf, dec!(0.9215));
-    let r = wind_exact(dec!(1000), Correction::Bin(kf), None, None, dec!(121.5), dec!(5000)).unwrap();
+    let r =
+        wind_exact(dec!(1000), Correction::Bin { factor: kf }, None, None, dec!(121.5), dec!(5000)).unwrap();
     assert_eq!(r.kwh(), dec!(200));
     assert_eq!(r.chapter(), Chapter::WIND_BIN);
 }

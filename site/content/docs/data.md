@@ -1,6 +1,6 @@
 +++
 title = "Files, command line and calculator"
-description = "Settle from files without writing Rust: the JSON case, the rows CSV German Excel saves, the other party's values, the bilarem command and the browser calculator."
+description = "Settle from files without writing Rust: the JSON case (strict: an unknown field is an error), the rows CSV German Excel saves, the other party's values, the bilarem command and the browser calculator."
 weight = 3
 [extra]
 group = "Start"
@@ -28,7 +28,8 @@ does the same in your browser.
 | `method` | `exact`, `simplified`, `flat_rate`, `wind_bin` |
 | `rows` | optional: rows as JSON, named as the CSV columns below |
 
-Numbers are strings, so no digit is lost. An unknown field is an error, not ignored. In
+Numbers are strings, so no digit is lost. An unknown field is an error, not ignored,
+and so is a field the chosen `case` or `kind` does not read. In
 Rust this is `Case` (feature `serde`): `serde_json::from_str::<Case>(text)?.settle()`.
 
 ## The rows

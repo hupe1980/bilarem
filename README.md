@@ -99,7 +99,7 @@ plain function (`wind::exact`, `method::check`, …) for one quarter hour or one
 
 ```sh
 cargo add bilarem
-cargo add bilarem --features serde   # Serialize/Deserialize on inputs and results
+cargo add bilarem --features serde   # JSON in and out; unknown fields are errors
 ```
 
 Python, with `Decimal` and `datetime` in and out, and rows from CSV, pandas or polars

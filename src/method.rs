@@ -19,7 +19,7 @@ pub const FLAT_RATE_UNTIL: Date = Date::constant(2028, 12, 31);
 #[doc(alias = "Abrechnungsvariante")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum Method {
     /// Measured weather at the TR (fluctuating) or ex-ante planning data
     /// (non-fluctuating).
@@ -51,7 +51,7 @@ impl fmt::Display for Method {
 /// Whether and since when the TR's feed-in is metered per quarter hour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum Metering {
     /// Not metered per quarter hour, and not required to be.
     None,
@@ -62,6 +62,7 @@ pub enum Metering {
 /// What the method rules read about a TR.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Facts {
     /// The kind of plant.
     pub kind: PlantKind,
@@ -84,7 +85,7 @@ pub struct Facts {
 #[doc(alias = "Festlegung")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(tag = "kind", rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, tag = "kind", rename_all = "snake_case"))]
 pub enum Election {
     /// The yearly election, by 30.11. for the following calendar year.
     Annual {
@@ -154,7 +155,7 @@ impl Election {
 /// Why a method applies.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 #[non_exhaustive]
 pub enum Reason {
     /// The operator's election in force since this day.
@@ -178,6 +179,7 @@ pub enum Reason {
 /// The method that applies on a day, and why.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Applicable {
     /// The method.
     pub method: Method,

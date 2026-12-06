@@ -13,7 +13,7 @@ use crate::num;
 /// jede Viertelstunde"), where both readings agree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum Averaging {
     /// The curve at the quarter-hour mean wind speed.
     CurveAtMeanSpeed,

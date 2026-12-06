@@ -79,6 +79,7 @@ impl fmt::Display for Chapter {
 /// A candidate is counted once, under the first test it fails, in this order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Rejections {
     /// Candidates looked at.
     pub considered: usize,

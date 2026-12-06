@@ -20,7 +20,7 @@ use crate::time::Direction;
 #[doc(alias = "P_lim")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(tag = "case", rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, tag = "case", rename_all = "snake_case"))]
 pub enum Limit {
     /// The operator was asked to adapt (Aufforderungsfall): positive redispatch
     /// `min{P_ist; P_min}`, negative `max{P_ist; P_max}`.

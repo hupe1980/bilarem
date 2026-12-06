@@ -40,7 +40,7 @@ pub fn weather_data_due(day: Date, calendar: &impl WorkingDays) -> Result<Date> 
 /// Where the weather data of a month come from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(tag = "origin", rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(from = "RawWeatherOrigin", into = "RawWeatherOrigin"))]
 pub enum WeatherOrigin {
     /// Delivered by the plant operator on this day.
     Operator {
@@ -50,6 +50,36 @@ pub enum WeatherOrigin {
     /// Substitute values formed by the grid operator ("Ersatzwerte").
     #[doc(alias = "Ersatzwerte")]
     Substitute,
+}
+
+/// The JSON form of [`WeatherOrigin`]. Serde ignores `deny_unknown_fields` on a unit
+/// variant of an internally tagged enum, so `Substitute` is an empty struct variant here.
+#[cfg(feature = "serde")]
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields, tag = "origin", rename_all = "snake_case")]
+enum RawWeatherOrigin {
+    Operator { delivered_on: Date },
+    Substitute {},
+}
+
+#[cfg(feature = "serde")]
+impl From<RawWeatherOrigin> for WeatherOrigin {
+    fn from(raw: RawWeatherOrigin) -> Self {
+        match raw {
+            RawWeatherOrigin::Operator { delivered_on } => Self::Operator { delivered_on },
+            RawWeatherOrigin::Substitute {} => Self::Substitute,
+        }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl From<WeatherOrigin> for RawWeatherOrigin {
+    fn from(origin: WeatherOrigin) -> Self {
+        match origin {
+            WeatherOrigin::Operator { delivered_on } => Self::Operator { delivered_on },
+            WeatherOrigin::Substitute => Self::Substitute {},
+        }
+    }
 }
 
 /// Whether the weather basis of a month is admissible on `today` (3.2.1): the operator's

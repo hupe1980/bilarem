@@ -778,7 +778,7 @@ pub fn settle(measure: &Measure, plant: &Plant, method: Method, rows: &[Row]) ->
             })?,
             Basis::WindBin => wind::exact(&wind::ExactInputs {
                 theoretical_kw: need(row.theoretical_kw, "theoretical_kw")?,
-                correction: wind::Correction::Bin(need(row.wind_bin_factor, "wind_bin_factor")?),
+                correction: wind::Correction::Bin { factor: need(row.wind_bin_factor, "wind_bin_factor")? },
                 market_kw,
                 available_kw,
                 limit_kw,

@@ -11,6 +11,7 @@ const CH: Chapter = Chapter::OVERBUILD;
 /// One TR behind the grid location in one quarter hour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Part {
     /// Its lost energy from 3.2 or 3.3, kWh.
     pub lost_kwh: Decimal,
@@ -21,6 +22,7 @@ pub struct Part {
 /// The capped lost energy of the TRs, in the order given.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Capped {
     /// Lost energy per TR after the cut, kWh; sums exactly to the cap when cut.
     pub parts: Vec<Decimal>,

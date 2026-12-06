@@ -10,6 +10,7 @@ use jiff::civil::Date;
 /// which it applies; a result's numbers never change within a rule set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 #[non_exhaustive]
 pub enum RuleSet {
     /// BilAReM, Anlage to BNetzA BK6-23-241 of 07.05.2026 (final text), applying from

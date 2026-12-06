@@ -91,6 +91,7 @@ pub fn power_factor(
 /// One SCADA pair (wind speed, power) of a TR.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Sample {
     /// Wind speed, m/s (≥ 0).
     pub speed_ms: Decimal,
@@ -104,6 +105,7 @@ pub struct Sample {
 /// What one bin holds in one month.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct BinStats {
     /// The bin.
     pub bin: Bin,
@@ -168,7 +170,7 @@ pub fn stats(
 /// Where a bin's factor came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum BinSource {
     /// The month's own valid bin.
     Month,
@@ -189,6 +191,7 @@ pub enum BinSource {
 /// A resolved `KF_LBin` with its source.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct BinFactor {
     /// The bin of the quarter hour's wind speed.
     pub bin: Bin,

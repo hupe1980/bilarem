@@ -8,7 +8,7 @@ Install: `cargo add bilarem` (Rust), `pip install bilarem` (Python), `brew insta
 
 - [Getting started](https://hupe1980.github.io/bilarem/docs/getting-started/): Install bilarem and settle one Redispatch measure in one call; then the same, one rule at a time.
 - [Settling a measure](https://hupe1980.github.io/bilarem/docs/settlement/): Settle one technical resource for one redispatch measure in one call, and a wind farm behind one grid connection: the rows, the comparison basis, every input problem at once, the trace table and CSV.
-- [Files, command line and calculator](https://hupe1980.github.io/bilarem/docs/data/): Settle from files without writing Rust: the JSON case, the rows CSV German Excel saves, the other party's values, the bilarem command and the browser calculator.
+- [Files, command line and calculator](https://hupe1980.github.io/bilarem/docs/data/): Settle from files without writing Rust: the JSON case (strict: an unknown field is an error), the rows CSV German Excel saves, the other party's values, the bilarem command and the browser calculator.
 - [Python](https://hupe1980.github.io/bilarem/docs/python/): bilarem from Python: settle Redispatch 2.0 lost energy and compare with Decimal and datetime, from CSV, pandas or polars; typed, free-threaded, with errors that name the chapter.
 
 ## Concepts

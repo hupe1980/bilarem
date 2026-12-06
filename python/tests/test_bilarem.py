@@ -265,6 +265,10 @@ def test_errors_name_the_chapter_and_the_remedy() -> None:
     assert caught.value.chapter is not None and caught.value.remedy
     with pytest.raises(bilarem.Error, match=r"unknown field `foo`.*docs/data"):
         bilarem.settle({**CASE, "foo": 1}, ROWS)
+    # 009-strict-json/SR-001: a field of another variant is refused, not dropped.
+    toleration = {"case": "toleration", "actual_kw": "300", "instructed_kw": "500"}
+    with pytest.raises(bilarem.Error, match=r"rows\[0\]: unknown field `instructed_kw`"):
+        bilarem.settle(CASE, [{"quarter": "2026-07-14T10:00+02:00", "limit": toleration}])
     with pytest.raises(bilarem.Error, match=r"rows\[1\]"):
         bilarem.settle(CASE, [{"quarter": "2026-07-14T09:00+02:00"}, {"quarter": "soon"}])
     assert (bilarem.Error.chapter, bilarem.Error.remedy, bilarem.CsvError.problems) == (
@@ -314,7 +318,8 @@ def test_a_berlin_time_in_the_repeated_hour_is_refused() -> None:
 
 
 def test_caller_text_in_errors_has_no_control_characters() -> None:
-    # 007-python-package/SR-003: a field name that would clear a terminal.
+    # 007-python-package/SR-003, 009-strict-json/SR-003: an unknown field name that would
+    # clear a terminal.
     with pytest.raises(bilarem.Error) as caught:
         bilarem.settle({**CASE, "foo\x1b[2J\n": 1}, ROWS)
     message = str(caught.value)

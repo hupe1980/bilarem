@@ -35,7 +35,7 @@ proptest! {
     #[test]
     fn no_input_panics(a in any_dec(), b in any_dec(), c in any_dec(), d in any_dec(), e in opt(any_dec())) {
         let _ = wind::exact(&wind::ExactInputs { theoretical_kw: a, correction: Correction::Ratio { actual_kw: b, theoretical_kw: c }, market_kw: e, available_kw: None, limit_kw: d, rated_kw: a });
-        let _ = wind::exact(&wind::ExactInputs { theoretical_kw: a, correction: Correction::Bin(b), market_kw: None, available_kw: e, limit_kw: d, rated_kw: c });
+        let _ = wind::exact(&wind::ExactInputs { theoretical_kw: a, correction: Correction::Bin { factor: b }, market_kw: None, available_kw: e, limit_kw: d, rated_kw: c });
         let _ = wind::flat_rate(&wind::FlatRateInputs { last_unrestricted_kw: a, installed_kw: b, market_kw: e, available_kw: e, limit_kw: d });
         let _ = solar::exact(&solar::ExactInputs { irradiance_kw_m2: a, reference: solar::Reference { actual_kw: b, irradiance_kw_m2: c }, inverter_kw: d, market_kw: e, available_kw: None, limit_kw: d, rated_kw: a });
         let _ = dispatchable::exact(a, b, Direction::Positive);

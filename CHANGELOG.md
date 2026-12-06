@@ -4,6 +4,20 @@ All notable changes to this crate. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.7.0 (2026-12-06)
+
+### Changed
+
+- JSON input is strict throughout: every type refuses an unknown field, including a field
+  of another variant (`instructed_kw` on a `toleration` limit, `from` on an `annual`
+  election, `delivered_on` on `substitute` weather values).
+- `wind::Correction::Bin(kf)` is `Correction::Bin { factor: kf }`, written
+  `{"kind": "bin", "factor": "…"}`.
+
+### Fixed
+
+- `wind::Correction::Bin` could not be serialized.
+
 ## 0.6.0 (2026-12-05)
 
 ### Added

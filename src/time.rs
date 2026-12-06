@@ -214,7 +214,7 @@ impl fmt::Display for QuarterHour {
 #[doc(alias = "Redispatchrichtung")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum Direction {
     /// Generation lowered (curtailment) or consumption raised: lost energy ≥ 0.
     #[doc(alias = "negativer Redispatch")]
@@ -450,7 +450,7 @@ impl From<Measure> for RawMeasure {
 #[doc(alias = "Einspeiseeinschränkung")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 #[non_exhaustive]
 pub enum Restriction {
     /// A redispatch measure.
@@ -471,7 +471,7 @@ pub enum Restriction {
 #[doc(alias = "Anlagenart")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum PlantKind {
     /// Onshore wind (§ 3 Nr. 48 EEG 2023).
     #[doc(alias = "Windenergieanlage an Land")]

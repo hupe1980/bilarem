@@ -33,7 +33,7 @@ fn main() -> Result<(), bilarem::Error> {
 
     let r = wind::exact(&wind::ExactInputs {
         theoretical_kw: dec!(1000),
-        correction: wind::Correction::Bin(kf),
+        correction: wind::Correction::Bin { factor: kf },
         market_kw: None,
         available_kw: None,
         limit_kw: dec!(121.5),

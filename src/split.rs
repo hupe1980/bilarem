@@ -13,7 +13,7 @@ use crate::num;
 /// capacity, `P_0` always by installed capacity (3.2.2.3, 3.3.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum SplitKey {
     /// Reference yield (§ 36h EEG 2023).
     #[doc(alias = "Referenzertrag")]
@@ -39,6 +39,7 @@ impl fmt::Display for SplitKey {
 /// A split value: the key and the parts, in the order of the weights.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Split {
     /// The key used.
     pub key: SplitKey,

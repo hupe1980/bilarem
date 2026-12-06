@@ -29,7 +29,7 @@ use crate::time::{Measure, QuarterHour, Restriction};
 #[doc(alias = "KF")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(tag = "kind", rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, tag = "kind", rename_all = "snake_case"))]
 pub enum Correction {
     /// `KF = P_VZ,ist ÷ P_VZ,theo`, applied as one quotient
     /// `P_VZ,ist × P_theo,i ÷ P_VZ,theo` (multiply first; the Gründe make `KF` a symbol
@@ -42,7 +42,10 @@ pub enum Correction {
     },
     /// `KF_Bin = KF_LBin × KF_V` ([`bin::correction`]).
     #[doc(alias = "KF_Bin")]
-    Bin(Decimal),
+    Bin {
+        /// `KF_Bin` (≥ 0).
+        factor: Decimal,
+    },
 }
 
 impl From<&ComparisonWindow> for Correction {
@@ -54,6 +57,7 @@ impl From<&ComparisonWindow> for Correction {
 /// Inputs of [`exact`] for one quarter hour; powers are quarter-hour means in kW.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct ExactInputs {
     /// `P_theo,i`: theoretical output from the certified curve, kW (≥ 0).
     pub theoretical_kw: Decimal,
@@ -110,7 +114,7 @@ pub fn exact(inputs: &ExactInputs) -> Result<QuarterResult> {
             let ch = Chapter::WIND_EXACT;
             (num::div(num::mul(actual, theoretical, ch)?, theoretical_kw, "P_VZ,theo", ch)?, ch)
         }
-        Correction::Bin(factor) => {
+        Correction::Bin { factor } => {
             let ch = Chapter::WIND_BIN;
             (num::mul(num::non_negative(factor, "KF_Bin")?, theoretical, ch)?, ch)
         }
@@ -127,6 +131,7 @@ pub fn exact(inputs: &ExactInputs) -> Result<QuarterResult> {
 /// Inputs of [`flat_rate`] for one quarter hour, kW.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct FlatRateInputs {
     /// `P_0`: the last fully measured, unrestricted quarter hour before the measure
     /// ([`last_unrestricted`]). The text writes "in kWh"; it is a power, kW (as in 3.3.2).
@@ -195,6 +200,7 @@ pub(crate) fn bounds<const N: usize>(
 /// [`last_unrestricted`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Candidate {
     /// The quarter hour; each at most once.
     pub quarter: QuarterHour,
@@ -212,7 +218,7 @@ pub struct Candidate {
 /// The side of the measure a comparison window or day was taken from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, rename_all = "snake_case"))]
 pub enum Side {
     /// Before the measure; wins at equal distance.
     #[doc(alias = "davor")]
@@ -235,6 +241,7 @@ impl fmt::Display for Side {
 #[doc(alias = "Vergleichszeitraum")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct ComparisonWindow {
     /// The quarter hours, ascending.
     pub quarters: [QuarterHour; 4],
@@ -422,6 +429,7 @@ pub fn comparison_window(
 /// without restriction (BilAReM 3.2.2.3, 3.3.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct LastUnrestricted {
     /// The quarter hour.
     pub quarter: QuarterHour,
