@@ -88,14 +88,14 @@ interface that shows them apart.
 bilarem refuses rather than guesses:
 
 - **Out-of-domain input**: negative powers, misaligned quarter hours, empty measures,
-  duplicate quarter hours, a loss factor outside `]0;1[`.
+  duplicate quarter hours or wind bins, a loss factor outside `]0;1[`.
 - **Division by a zero divisor**: a comparison window with `P_VZ,theo = 0`, a comparison
   day with `G_VZ = 0`. The error names the symbol.
 - **Overflow**: arithmetic is checked; a value too large for 28 digits is an
   `Error::Overflow` naming the chapter, never a panic.
 - **Inadmissible methods and dates**: a method the text closes to the plant, a notice that
-  is too short, an initial assignment not on a first of the month, a date before
-  1 July 2026.
+  is too short, an initial assignment not on a first of the month, two elections for one
+  day, a date before 1 July 2026.
 
 No function panics on any input. That is enforced by Clippy lints that forbid `unwrap`,
 `expect`, indexing and unchecked arithmetic in the library, and tested with random

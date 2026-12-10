@@ -1,6 +1,6 @@
 +++
 title = "Solar"
-description = "Lost energy of solar plants under BilAReM: the exact and simplified methods with the comparison day, and the flat-rate method with the plant-factor table in UTC+1."
+description = "Lost energy of solar plants under BilAReM 3.2.4: exact and simplified with the comparison day, flat-rate with the plant-factor table in UTC+1."
 weight = 22
 [extra]
 group = "Rules"

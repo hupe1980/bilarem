@@ -1,7 +1,39 @@
 +++
 title = "Redispatch 2.0 settlement for Rust and Python"
-description = "Settle Redispatch 2.0 lost energy (Ausfallarbeit) under BilAReM (BNetzA BK6-23-241) in one call: wind, Wind-Bin, solar and dispatchable plants, a trace and CSV to send, reconciliation with the other party."
+description = "Compute Redispatch 2.0 lost energy (Ausfallarbeit) under BilAReM, BNetzA BK6-23-241, in Rust, Python or the browser: exact, traceable, ready to reconcile."
 template = "index.html"
+
+# The questions on the page and their structured data.
+[[extra.faq]]
+q = "What is Ausfallarbeit (lost energy)?"
+a = "The energy a plant could not feed in, or fed in on top, because of a redispatch measure. It is computed per technical resource and quarter hour: what the plant would have produced, less the limit it was held to, times ¼ h. [Lost energy](@/docs/lost-energy.md)"
+[[extra.faq]]
+q = "What is BilAReM?"
+a = "The Bundesnetzagentur's balancing and lost-energy rules for redispatch (Bilanzierungs- und Ausfallarbeitsregelungen für den Redispatch), decision BK6-23-241 of 7 May 2026. Its chapter 3 on lost energy applies to measures from 1 July 2026 and replaces BK6-20-059. [Regulatory basis](@/docs/regulatory-basis.md)"
+[[extra.faq]]
+q = "How is the lost energy of a curtailed wind turbine calculated?"
+a = "Take the theoretical output from wind speed and the certified power curve, multiply it by the correction factor of the four nearest unrestricted quarter hours, cap it at rated, market-adjusted and available power, subtract the limit, and multiply by ¼ h. [Wind](@/docs/wind.md)"
+[[extra.faq]]
+q = "Which method applies: exact, simplified or flat-rate?"
+a = "For wind and solar the simplified method (vereinfachte Spitzabrechnung), unless the operator elects the exact one (Spitzabrechnung) by 30 November for the next year. Flat-rate (Pauschal-Abrechnung) is open only to plants already settled that way, until the end of 2028, and to plants without quarter-hour metering. Offshore wind can elect Wind-Bin. [Methods](@/docs/methods.md)"
+[[extra.faq]]
+q = "Who is bilarem for?"
+a = "Grid operators settling Redispatch 2.0, plant operators and direct marketers checking what they are paid, and vendors building software for either side."
+[[extra.faq]]
+q = "Can I use it without writing Rust?"
+a = "Yes: from [Python](@/docs/python.md), in the [browser calculator](@/calculator.md), which sends nothing, or with the [command](@/docs/data.md). Each settles and compares."
+[[extra.faq]]
+q = "How do I find where the other party's numbers differ?"
+a = "Pass their quarter-hour values to `compare`. It lists every quarter hour that differs, with the term that decided yours, those only one side has, and whether the 100 kWh clearing threshold of the process documents (a draft) is reached. [Reconciliation](@/docs/reconciliation.md)"
+[[extra.faq]]
+q = "How is lost energy rounded?"
+a = "BilAReM names no precision. bilarem rounds each quarter hour once, to 3 decimals of kWh, half away from zero, the precision of the market's metering series; the total sums the rounded values."
+[[extra.faq]]
+q = "What if the text is ambiguous?"
+a = "Where BilAReM allows two readings, you choose one; bilarem documents both and every decision it takes. [Readings](@/docs/readings.md)"
+[[extra.faq]]
+q = "Does it exchange Redispatch 2.0 messages?"
+a = "No. bilarem computes. Activation, MSCONS series and the weather models behind the theoretical output belong to the systems around it."
 +++
 
 ```rust

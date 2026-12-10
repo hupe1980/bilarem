@@ -1,6 +1,6 @@
 +++
 title = "Settling a measure"
-description = "Settle one technical resource for one redispatch measure in one call, and a wind farm behind one grid connection: the rows, the comparison basis, every input problem at once, the trace table and CSV."
+description = "Settle a redispatch measure in one call, for one plant or a wind farm behind one connection: rows, basis, every input problem at once, trace and CSV."
 weight = 2
 [extra]
 group = "Start"

@@ -1,6 +1,6 @@
 +++
 title = "Python"
-description = "bilarem from Python: settle Redispatch 2.0 lost energy and compare with Decimal and datetime, from CSV, pandas or polars; typed, free-threaded, with errors that name the chapter."
+description = "Redispatch 2.0 lost energy in Python: settle and compare with Decimal and datetime, from CSV, pandas or polars; typed, free-threaded, no dependencies."
 weight = 4
 [extra]
 group = "Start"

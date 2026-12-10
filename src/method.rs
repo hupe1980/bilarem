@@ -256,6 +256,29 @@ fn admissible(
     }
 }
 
+/// The election that decides on `day`: the one with the latest effective day. Two that name
+/// different methods for that day have no order in the text, so they are refused; of two
+/// that name the same, the annual one counts, the only form that admits Wind-Bin.
+fn in_force(elections: &[Election], day: Date) -> Result<Option<(Date, Election)>> {
+    let mut started = Vec::with_capacity(elections.len());
+    for &election in elections {
+        let from = election.effective_from()?;
+        if from <= day {
+            started.push((from, election));
+        }
+    }
+    let Some(latest) = started.iter().map(|(from, _)| *from).max() else { return Ok(None) };
+    started.retain(|(from, _)| *from == latest);
+    started.sort_by_key(|(_, e)| (e.method() as u8, matches!(e, Election::Initial { .. })));
+    let Some(&(_, first)) = started.first() else { return Ok(None) };
+    match started.iter().map(|(_, e)| e.method()).find(|m| *m != first.method()) {
+        None => Ok(Some((latest, first))),
+        Some(other) => {
+            Err(Error::ConflictingElections { effective_from: latest, methods: [first.method(), other] })
+        }
+    }
+}
+
 /// The method that applies to a TR on `day` (BilAReM 3.2.1, 3.2.3.1, 3.3).
 ///
 /// **Rule**, in order:
@@ -264,7 +287,8 @@ fn admissible(
 ///    the planned-value model. Metering since `m` keeps flat-rate until
 ///    [`flat_rate_switch_end`]`(m)`.
 /// 3. An election in force (the one with the latest effective day ≤ `day`) decides, if the
-///    text admits it; else refused with the reason.
+///    text admits it; else refused with the reason. Elections of different methods for
+///    that effective day are refused: the text ranks none above the other.
 /// 4. No election: non-fluctuating TRs exact in the planned-value model, flat-rate in the
 ///    forecast model (exact on request); fluctuating TRs stay flat-rate if grandfathered
 ///    (until 31.12.2028), else simplified; refused if the simplified method is closed too.
@@ -291,7 +315,7 @@ fn admissible(
 /// # Errors
 ///
 /// [`Error::BeforeBilarem`], [`Error::MethodNotAdmissible`], [`Error::NoMethod`],
-/// [`Error::NotFirstOfMonth`], [`Error::TimeOutOfRange`].
+/// [`Error::ConflictingElections`], [`Error::NotFirstOfMonth`], [`Error::TimeOutOfRange`].
 pub fn applicable(facts: &Facts, elections: &[Election], day: Date) -> Result<Applicable> {
     if day < RuleSet::BilAReM2026.applies_from() {
         return Err(Error::BeforeBilarem { date: day });
@@ -318,14 +342,7 @@ pub fn applicable(facts: &Facts, elections: &[Election], day: Date) -> Result<Ap
         }
     }
 
-    let mut in_force: Option<(Date, Election)> = None;
-    for &e in elections {
-        let from = e.effective_from()?;
-        if from <= day && in_force.is_none_or(|(f, _)| from >= f) {
-            in_force = Some((from, e));
-        }
-    }
-    if let Some((from, election)) = in_force {
+    if let Some((from, election)) = in_force(elections, day)? {
         let method = election.method();
         return match admissible(facts, method, Some(election), day) {
             Ok(()) => Ok(Applicable { method, reason: Reason::Elected(from) }),

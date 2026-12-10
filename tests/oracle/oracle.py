@@ -100,6 +100,28 @@ def dispatch_flat(p0, bean, lim, positive):  # 3.3.2
     return b[0], max(Decimal(0), (b[1] - lim) * Q)
 
 
+UNDERFILLED = "underfilled"
+
+
+def bin_factor(powers, minutes, zert):  # 3.2.3.2, KF_LBin
+    if len(powers) < 3 or len(powers) * minutes < 30:
+        return UNDERFILLED, None
+    return "valid", max(Decimal(0), sum(powers) / len(powers) / zert)
+
+
+def bin_chain(speed, month, previous, following, year):  # 3.2.3.2, substitutes
+    tenth = speed.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)  # 3.2.2.1
+    if tenth < 3 or tenth > 25:  # cut-in, cut-out
+        return "OutsideCurve", Decimal(1)
+    b = int((speed * 2).quantize(Decimal(1), rounding=ROUND_HALF_UP))  # 0.5 m/s, centred
+    sources = [("Month", month), ("PreviousMonth", previous), ("FollowingMonth", following)]
+    for name, factors in [*sources, ("TwelveMonthMean", year)]:
+        for index, factor in factors:
+            if index == b:
+                return name, factor
+    return "Default", Decimal(1)
+
+
 def opt(x):
     return "" if x is None else str(x)
 
@@ -138,6 +160,18 @@ def rows():
         lost, bal, price = rng.kw(), rng.kw(), rng.kw(500) - 100
         v = (lost - bal) * price / 1000  # 2.1.3
         yield ["financial_correction", str(lost), str(bal), str(price), "", r3(v)]
+    for _ in range(N):
+        powers = [rng.kw() - 1000 for _ in range(1 + rng.next() % 8)]
+        minutes, zert = [1, 5, 10, 15][rng.next() % 4], rng.kw() + Decimal("0.001")
+        state, kf = bin_factor(powers, minutes, zert)
+        yield ["bin_factor", "|".join(map(str, powers)), minutes, zert, state, "" if kf is None else f"{kf:.12f}"]
+    for _ in range(N):
+        speed = Decimal(rng.next() % 3000) / 100
+        near = int(speed * 2)
+        # Each source holds some of the bins around the speed, in no order.
+        lists = [[(b, rng.kw(2)) for b in (near + 1, near, near + 2) if rng.next() % 4 == 0] for _ in range(4)]
+        source, kf = bin_chain(speed, *lists)
+        yield ["bin_chain", speed, *("|".join(f"{b}:{f}" for b, f in fs) for fs in lists), source, f"{kf:.3f}"]
 
 
 def render():

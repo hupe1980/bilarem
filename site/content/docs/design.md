@@ -45,12 +45,13 @@ when it is deserialized, and an unknown field is an error.
 
 ## Verification
 
-- **Worked cases**: 63 cases with expected values from production settlement engines.
+- **Worked cases** for every rule, with expected values from production settlement engines
+  and from the text.
 - **Properties**, 10,000 random cases each: no input panics, including the extremes of the
   decimal type; signs and clamps follow the direction; more limit never means more lost
-  energy; splits and caps conserve exactly; rounding is idempotent.
+  energy; the order of a list never matters; splits and caps conserve exactly.
 - **An independent recomputation** of the formulas in Python's `decimal` module, written
-  from the text, compared case by case.
+  from the text: 400 cases per formula, Wind-Bin included, compared one by one.
 - **The calendar**, compared with the market's reference implementation on every day from
   2000 to 2100.
 - **Daylight saving**: the 92- and 100-quarter-hour days.

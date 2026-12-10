@@ -1,6 +1,6 @@
 +++
 title = "Wind"
-description = "Lost energy of onshore and offshore wind under BilAReM: exact and simplified methods, the comparison window and correction factor, the certified power curve, and the flat-rate method with P_0."
+description = "Lost energy of wind turbines under BilAReM 3.2.2: the comparison window, the correction factor, the certified power curve, and flat-rate with P_0."
 weight = 20
 [extra]
 group = "Rules"
@@ -99,8 +99,9 @@ before or after the measure.
 `P_theo,i` comes from the turbine's **certified** power curve (Anlage 2 Nr. 5 EEG 2023) as
 published, read at the wind speed with intermediate steps "linear zu interpolieren" to
 0.1 m/s. A speed from an `f64` (SCADA, the `renewables` crate) enters through
-`input::m_per_s`, to 0.01 m/s, so both parties read the same number. Where no certified curve exists, the text points to the curve of FGW TR 6
-Anhang C; you pass whichever applies.
+`input::m_per_s`, to 0.01 m/s, so both parties read the same number. Where no certified
+curve exists, the text points to the curve of FGW TR 6 Anhang C; you pass whichever
+applies.
 
 ```rust
 use bilarem::wind::{Averaging, CertifiedCurve};

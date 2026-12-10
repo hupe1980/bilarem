@@ -1,6 +1,6 @@
 +++
 title = "Non-fluctuating plants"
-description = "Lost energy and extra energy of dispatchable plants (hydro, biomass, CHP, storage) under BilAReM 3.3: the exact method from planning data and the flat-rate method with P_0."
+description = "Lost and extra energy of hydro, biomass, CHP and storage under BilAReM 3.3: the exact method from planning data and the flat-rate method with P_0."
 weight = 23
 [extra]
 group = "Rules"

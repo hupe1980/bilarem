@@ -94,6 +94,45 @@ fn the_wind_bin_correction_round_trips() {
     assert_eq!(serde_json::from_str::<wind::Correction>(&json).unwrap(), c);
 }
 
+/// 010-unambiguous-inputs/SR-002, SR-003: factors from JSON pass the checks of factors from
+/// code, for every source, before anything is resolved.
+#[test]
+fn wind_bin_factors_from_json_are_checked() {
+    use bilarem::wind::bin::{Bin, Factors, Sources};
+
+    let json = r#"{"month":[{"bin":10,"factor":"0"},{"bin":11,"factor":"1.2"}],"previous_month":[],"following_month":[],"twelve_month_mean":[{"bin":10,"factor":"0.9"}]}"#;
+    let sources: Sources = serde_json::from_str(json).unwrap();
+    assert_eq!(sources.month.get(Bin::from_index(11)), Some(dec!(1.2)));
+    assert_eq!(serde_json::to_string(&sources).unwrap(), json);
+
+    let refused = |bad: &str| {
+        for source in ["month", "previous_month", "following_month", "twelve_month_mean"] {
+            let fields = ["month", "previous_month", "following_month", "twelve_month_mean"].map(|f| {
+                format!("\"{f}\":{}", if f == source { bad } else { r#"[{"bin":10,"factor":"1"}]"# })
+            });
+            let err = serde_json::from_str::<Sources>(&format!("{{{}}}", fields.join(","))).unwrap_err();
+            let alone = serde_json::from_str::<Factors>(bad).unwrap_err();
+            assert_eq!(err.to_string().split(" at line").next(), alone.to_string().split(" at line").next());
+        }
+        serde_json::from_str::<Factors>(bad).unwrap_err().to_string()
+    };
+    for twice in [
+        r#"[{"bin":10,"factor":"0.8"},{"bin":10,"factor":"1.2"}]"#,
+        r#"[{"bin":10,"factor":"1.2"},{"bin":10,"factor":"0.8"}]"#,
+    ] {
+        let err = refused(twice);
+        assert!(err.contains("bin 10 (5.0 m/s) has more than one power factor"), "{err}");
+    }
+    let err = refused(r#"[{"bin":11,"factor":"-0.1"}]"#);
+    assert!(err.contains("bin 11 (5.5 m/s) has a negative power factor"), "{err}");
+    refused(r#"[{"bin":-3,"factor":"0.5"}]"#);
+    let err = refused(r#"[{"bin":1,"factor":"0.5","kw":"1"}]"#);
+    assert!(err.contains("unknown field `kw`"), "{err}");
+
+    let err = serde_json::from_str::<Sources>(r#"{"month":[],"following_month":[],"twelve_month_mean":[]}"#);
+    assert!(err.unwrap_err().to_string().contains("missing field `previous_month`"));
+}
+
 /// Every type that deserializes rejects unknown fields, or delegates to one that does
 /// (`transparent`, `from`, `try_from`).
 #[test]

@@ -1,6 +1,6 @@
 +++
 title = "Methods"
-description = "Which settlement method applies to a plant on a day under BilAReM: exact, simplified, flat-rate or Wind-Bin, elections, the 2028 flat-rate end, and quarter-hour metering."
+description = "Which BilAReM method applies to a plant on a day: exact, simplified, flat-rate or Wind-Bin, after elections, metering and the end of flat-rate in 2028."
 weight = 13
 [extra]
 group = "Concepts"
@@ -64,7 +64,8 @@ fn main() -> Result<(), bilarem::Error> {
    (`method::flat_rate_switch_end`): metering from 1 October switches on 1 January,
    metering from 2 October a year later.
 3. **An election in force** decides, if the text admits the method for this plant. The
-   latest election whose effective day has come wins.
+   latest election whose effective day has come wins; two that name different methods for
+   that day are refused, because the text ranks neither above the other.
 4. **No election**: non-fluctuating plants are settled exactly in the planned-value model
    and flat-rate in the forecast model; wind and solar stay flat-rate if grandfathered
    (until 31.12.2028), and otherwise take the simplified method.

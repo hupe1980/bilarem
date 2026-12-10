@@ -2,7 +2,8 @@
 //! the text offers none. Input conversion refuses what is not a number.
 
 use bilarem::settlement::{Issue, IssueKind};
-use bilarem::{Chapter, Error, input};
+use bilarem::wind::bin::Bin;
+use bilarem::{Chapter, Error, Method, input};
 use jiff::civil::date;
 use rust_decimal::Decimal;
 use rust_decimal_macros::dec;
@@ -12,6 +13,13 @@ fn samples() -> Vec<Error> {
         Error::TimeOutOfRange,
         Error::Negative { field: "rated_kw", value: dec!(-1) },
         Error::NotFinite { field: "kw" },
+        Error::NotPositive { field: "minutes_per_sample" },
+        Error::DuplicateBin { bin: Bin::from_index(10) },
+        Error::NegativeBinFactor { bin: Bin::from_index(10), value: dec!(-0.5) },
+        Error::ConflictingElections {
+            effective_from: date(2027, 1, 1),
+            methods: [Method::Exact, Method::Simplified],
+        },
         Error::Overflow { chapter: Chapter::WIND_EXACT },
         Error::DivisionByZero { field: "G_VZ", chapter: Chapter::SOLAR_EXACT },
         Error::NoSamples,

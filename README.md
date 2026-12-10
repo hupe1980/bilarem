@@ -135,7 +135,7 @@ example above.
 | 3, 3.1 | Sign convention, the limit `P_lim` | [`Direction`], [`limit`](https://docs.rs/bilarem/latest/bilarem/limit/) |
 | 3.2.1, 3.2.3.1, 3.3 | Which method applies on a day, elections | [`method`](https://docs.rs/bilarem/latest/bilarem/method/) |
 | 3.2.2 | Wind: exact, simplified, flat-rate, comparison window, `P_0`, certified power curve | [`wind`](https://docs.rs/bilarem/latest/bilarem/wind/) |
-| 3.2.3.2 | Offshore Wind-Bin: bins, power factor, substitutes, loss factor | [`wind::bin`](https://docs.rs/bilarem/latest/bilarem/wind/bin/) |
+| 3.2.3.2 | Offshore Wind-Bin: bins, power factors, substitutes, twelve-month mean, loss factor | [`wind::bin`](https://docs.rs/bilarem/latest/bilarem/wind/bin/) |
 | 3.2.4 | Solar: exact, simplified, flat-rate, comparison day, plant factor | [`solar`](https://docs.rs/bilarem/latest/bilarem/solar/) |
 | 3.3.1, 3.3.2 | Non-fluctuating plants | [`dispatchable`](https://docs.rs/bilarem/latest/bilarem/dispatchable/) |
 | 3, 3.1, 3.4 | Splitting a value onto plants, the overbuild cap | [`split`](https://docs.rs/bilarem/latest/bilarem/split/), [`overbuild`](https://docs.rs/bilarem/latest/bilarem/overbuild/) |

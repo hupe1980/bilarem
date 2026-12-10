@@ -1,6 +1,6 @@
 +++
 title = "Files, command line and calculator"
-description = "Settle from files without writing Rust: the JSON case (strict: an unknown field is an error), the rows CSV German Excel saves, the other party's values, the bilarem command and the browser calculator."
+description = "Settle from files without code: the JSON case, the rows CSV German Excel saves, the other party's values, the bilarem command and the browser calculator."
 weight = 3
 [extra]
 group = "Start"

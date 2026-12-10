@@ -26,7 +26,8 @@
 //! | Vergleichszeitraum (Wind) | `P_VZ,ist`, `P_VZ,theo` | [`wind::comparison_window`](crate::wind::comparison_window) |
 //! | Vergleichstag (PV) | `P_VZ,ist`, `G_VZ` | [`solar::comparison_day`](crate::solar::comparison_day) |
 //! | zertifizierte Leistungskennlinie | `P_zertLK` | [`wind::CertifiedCurve`](crate::wind::CertifiedCurve) |
-//! | Leistungsfaktor / Verlustfaktor | `KF_LBin` / `KF_V` | [`bin::power_factor`](crate::wind::bin::power_factor) / [`bin::loss_factor`](crate::wind::bin::loss_factor) |
+//! | Leistungsfaktor / Verlustfaktor | `KF_LBin` / `KF_V` | [`bin::Factors`](crate::wind::bin::Factors) / [`bin::loss_factor`](crate::wind::bin::loss_factor) |
+//! | Ersatzwerte für einen Bin: Vormonat, Folgemonat, Mittelwert zwölf Monate | | [`bin::Sources`](crate::wind::bin::Sources) |
 //! | marktbedingte Anpassung | `P_mbA,i` | `market_kw`, [`Row::market`](crate::Row::market) |
 //! | beanspruchbare Leistung / Nichtbeanspruchbarkeit | `P_bean,i` | `available_kw`, [`Row::available`](crate::Row::available) |
 //! | Ausgleichszeitraum, Rampe | | [`Measure::with_ramps`](crate::Measure::with_ramps) |

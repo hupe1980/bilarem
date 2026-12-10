@@ -1,6 +1,6 @@
 +++
 title = "Glossary"
-description = "BilAReM's German terms and symbols in English, and where each lives in bilarem: Ausfallarbeit, Vergleichszeitraum, Anlagenfaktor, Wind-Bin, Planwertmodell and more."
+description = "BilAReM's German terms and symbols in English and in bilarem: Ausfallarbeit, Vergleichszeitraum, Anlagenfaktor, Wind-Bin, Planwertmodell and more."
 weight = 42
 [extra]
 group = "Reference"
@@ -38,7 +38,8 @@ searching for *Ausfallarbeit* finds `QuarterResult`.
 | Vergleichszeitraum | `P_VZ,ist`, `P_VZ,theo` | `wind::comparison_window` |
 | Vergleichstag | `P_VZ,ist`, `G_VZ` | `solar::comparison_day` |
 | zertifizierte Leistungskennlinie | `P_zertLK` | `wind::CertifiedCurve` |
-| Leistungsfaktor, Verlustfaktor | `KF_LBin`, `KF_V` | `wind::bin::power_factor`, `wind::bin::loss_factor` |
+| Leistungsfaktor, Verlustfaktor | `KF_LBin`, `KF_V` | `wind::bin::Factors`, `wind::bin::loss_factor` |
+| Ersatzwerte für einen Bin (Vormonat, Folgemonat, Mittelwert zwölf Monate) | | `wind::bin::Sources` |
 | Einstrahlleistung | `G_i` | `irradiance_kw_m2` |
 | Wechselrichterleistung | `P_WR` | `inverter_kw` |
 | Anlagenfaktor | `AF` | `solar::plant_factor` |

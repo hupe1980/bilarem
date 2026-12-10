@@ -15,7 +15,8 @@
   {%- set page_url = config.base_url -%}
 {%- endif -%}
 {%- set is_home = section and section.path == "/" -%}
-<title>{% if is_home %}{{ config.title }}: {{ page_title }}{% else %}{{ page_title }} · {{ config.title }}{% endif %}</title>
+{%- if current and "/docs/" in current.path -%}{%- set is_doc = true -%}{%- else -%}{%- set is_doc = false -%}{%- endif -%}
+<title>{% if is_home %}{{ config.title }}: {{ page_title }}{% elif is_doc %}{{ page_title }} · BilAReM, Redispatch 2.0 · {{ config.title }}{% else %}{{ page_title }} · {{ config.title }}{% endif %}</title>
 <meta name="description" content="{{ page_desc }}">
 <meta name="keywords" content="{{ config.extra.keywords }}">
 <meta name="author" content="{{ config.extra.author }}">
@@ -31,11 +32,16 @@
 <meta property="og:description" content="{{ page_desc }}">
 <meta property="og:url" content="{{ page_url }}">
 <meta property="og:locale" content="en_GB">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="{{ get_url(path='og.png', trailing_slash=false) }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="bilarem: Redispatch 2.0 lost energy, settled exactly as the text says">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ page_title }}">
 <meta name="twitter:description" content="{{ page_desc }}">
 
 <link rel="alternate" type="application/atom+xml" title="{{ config.title }}" href="{{ get_url(path='atom.xml', trailing_slash=false) }}">
+<link rel="alternate" type="text/plain" title="llms.txt" href="{{ get_url(path='llms.txt', trailing_slash=false) }}">
 <link rel="icon" href="{{ get_url(path='favicon.svg', trailing_slash=false) }}" type="image/svg+xml">
 <link rel="stylesheet" href="{{ get_url(path='style.css', trailing_slash=false) }}">
 
@@ -56,13 +62,27 @@
       "keywords": "{{ config.extra.keywords }}",
       "author": { "@type": "Person", "name": "{{ config.extra.author }}" },
       "url": "{{ config.base_url }}/"
-    }{% if page %},
+    }{% if page and not is_doc %},
+    {
+      "@type": "WebApplication",
+      "name": "{{ page.title }}",
+      "description": "{{ page_desc }}",
+      "url": "{{ page.permalink }}",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "WebAssembly",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+      "isBasedOn": { "@id": "{{ config.base_url }}/#software" }
+    }{% endif %}{% if page and is_doc %},
     {
       "@type": "TechArticle",
       "headline": "{{ page.title }}",
       "description": "{{ page_desc }}",
       "url": "{{ page.permalink }}",
       "inLanguage": "en",
+      "image": "{{ get_url(path='og.png', trailing_slash=false) }}",
+      "author": { "@type": "Person", "name": "{{ config.extra.author }}" },
       "isPartOf": { "@id": "{{ config.base_url }}/#software" },
       "about": "Redispatch 2.0 settlement after BilAReM (BNetzA BK6-23-241)"
     },

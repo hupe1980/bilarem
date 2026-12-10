@@ -9,7 +9,7 @@ use bilarem::limit::Limit;
 use bilarem::method::{self, Election, Facts, Metering, Reason};
 use bilarem::overbuild::{self, Part};
 use bilarem::split::{self, SplitKey};
-use bilarem::wind::bin::{self, Bin, BinSource, BinStats};
+use bilarem::wind::bin::{self, Bin, BinSource, BinStats, Factors, Sample, Sources};
 use bilarem::wind::{self, CertifiedCurve, Correction, Side};
 use bilarem::{
     Binding, Chapter, Direction, Error, Measure, Method, PlantKind, QuarterHour, Restriction, dispatchable,
@@ -474,28 +474,106 @@ fn m18_the_substitute_chain_keeps_its_order() {
     let b = Bin::of(dec!(7.5)).unwrap();
     let v = dec!(7.5);
     let c = curve();
-    let r = |m: &[BinStats], p: &[BinStats], f: &[BinStats], t: &[(Bin, Decimal)]| {
-        bin::resolve(v, &c, m, p, f, t).unwrap()
+    let one = |f| Factors::new([(b, f)]).unwrap();
+    let none = Factors::default;
+    let r = |month, previous_month, following_month, twelve_month_mean| {
+        Sources { month, previous_month, following_month, twelve_month_mean }.resolve(v, &c).unwrap()
     };
-    let prev = [stats(b, Some(dec!(0.9)))];
-    let next = [stats(b, Some(dec!(0.8)))];
-    let mean = [(b, dec!(0.7))];
-    let x = r(&[], &prev, &next, &mean);
+    let (prev, next, mean) = (one(dec!(0.9)), one(dec!(0.8)), one(dec!(0.7)));
+    let x = r(none(), prev.clone(), next.clone(), mean.clone());
     assert_eq!((x.factor, x.source), (dec!(0.9), BinSource::PreviousMonth));
-    let x = r(&[], &[], &next, &mean);
+    let x = r(none(), none(), next.clone(), mean.clone());
     assert_eq!((x.factor, x.source), (dec!(0.8), BinSource::FollowingMonth));
-    let x = r(&[], &[], &[], &mean);
+    let x = r(none(), none(), none(), mean.clone());
     assert_eq!((x.factor, x.source), (dec!(0.7), BinSource::TwelveMonthMean));
-    let x = r(&[], &[], &[], &[]);
+    let x = r(none(), none(), none(), none());
     assert_eq!((x.factor, x.source), (dec!(1), BinSource::Default));
     // an underfilled bin of the month falls through to the previous month
-    let x = r(&[stats(b, None)], &prev, &[], &[]);
+    let x = r(Factors::from_stats(&[stats(b, None)]).unwrap(), prev.clone(), none(), none());
     assert_eq!(x.source, BinSource::PreviousMonth);
-    let x = r(&[stats(b, Some(dec!(0.95)))], &prev, &next, &mean);
+    let x = r(one(dec!(0.95)), prev.clone(), next, mean);
     assert_eq!((x.factor, x.source), (dec!(0.95), BinSource::Month));
     // outside the certified curve the factor is 1
-    let x = bin::resolve(dec!(30), &c, &[], &prev, &[], &[]).unwrap();
+    let x = Sources { month: prev, ..Sources::default() }.resolve(dec!(30), &c).unwrap();
     assert_eq!((x.factor, x.source), (dec!(1), BinSource::OutsideCurve));
+}
+
+/// 010-unambiguous-inputs/SR-001: one factor ≥ 0 per bin, whatever the order.
+#[test]
+fn wind_bin_factors_are_unique_and_not_negative() {
+    let ten = Bin::of(dec!(5)).unwrap();
+    let eleven = Bin::from_index(11);
+    for pair in [[dec!(0.8), dec!(1.2)], [dec!(1.2), dec!(0.8)], [dec!(0.8), dec!(0.8)]] {
+        let err = Factors::new(pair.map(|f| (ten, f))).unwrap_err();
+        assert_eq!(err, Error::DuplicateBin { bin: ten });
+        let err = Factors::from_stats(&pair.map(|f| stats(ten, Some(f)))).unwrap_err();
+        assert_eq!(err, Error::DuplicateBin { bin: ten });
+    }
+    // a list merged twice is refused even where only one entry is valid
+    let err = Factors::from_stats(&[stats(ten, None), stats(eleven, None), stats(ten, Some(dec!(0.9)))]);
+    assert_eq!(err.unwrap_err(), Error::DuplicateBin { bin: ten });
+    let err = Factors::new([(eleven, dec!(1)), (ten, dec!(-0.5))]).unwrap_err();
+    assert_eq!(err, Error::NegativeBinFactor { bin: ten, value: dec!(-0.5) });
+    // zero, minus zero and factors above one are valid
+    let f = Factors::new([(eleven, dec!(1.2)), (ten, dec!(0)), (Bin::from_index(0), dec!(-0.0))]).unwrap();
+    assert_eq!(f.get(ten), Some(dec!(0)));
+    assert_eq!(f.get(eleven), Some(dec!(1.2)));
+    assert_eq!(f.iter().map(|(b, _)| b.index()).collect::<Vec<_>>(), [0, 10, 11]);
+}
+
+/// 010-unambiguous-inputs/SR-005: a sample of 0 minutes would leave every bin underfilled.
+#[test]
+fn wind_bin_statistics_need_a_sample_length() {
+    let pairs = [Sample { speed_ms: dec!(7.5), kw: dec!(1400), valid: true }; 3];
+    let err = bin::stats(&pairs, 0, &curve(), dec!(3000)).unwrap_err();
+    assert_eq!(err, Error::NotPositive { field: "minutes_per_sample" });
+    assert!(bin::stats(&pairs, 1, &curve(), dec!(3000)).unwrap()[0].factor.is_none());
+    assert!(bin::stats(&pairs, 10, &curve(), dec!(3000)).unwrap()[0].factor.is_some());
+}
+
+/// 3.2.3.2: pairs outside fault-free operation or below 10 % of rated power are left out.
+#[test]
+fn wind_bin_statistics_leave_out_invalid_and_weak_pairs() {
+    let pair = |kw, valid| Sample { speed_ms: dec!(7.5), kw, valid };
+    let pairs = [
+        pair(dec!(300), true), // exactly 10 %
+        pair(dec!(1500), true),
+        pair(dec!(1800), true),
+        pair(dec!(1500), false),
+        pair(dec!(299.9), true),
+    ];
+    let s = bin::stats(&pairs, 10, &curve(), dec!(3000)).unwrap();
+    assert_eq!((s.len(), s[0].samples, s[0].minutes, s[0].mean_kw), (1, 3, 30, dec!(1200)));
+    assert_eq!(s[0].factor, Some(dec!(0.8)));
+    for outside in [dec!(0), dec!(1), dec!(-0.1), dec!(1.1)] {
+        assert!(bin::correction(dec!(0.95), outside).is_err(), "{outside}");
+    }
+}
+
+/// 3.2.3.2, "Mittelwert zwölf Monate vor dem relevanten Monat", by both readings.
+#[test]
+fn wind_bin_twelve_month_mean_by_factors_or_by_pairs() {
+    let b = Bin::of(dec!(7.5)).unwrap(); // the curve gives 1500 kW at 7.5 m/s
+    let month = |kw, n| vec![Sample { speed_ms: dec!(7.5), kw, valid: true }; n];
+    let factors = |pairs: &[Sample]| {
+        Factors::from_stats(&bin::stats(pairs, 10, &curve(), dec!(3000)).unwrap()).unwrap()
+    };
+    // Three pairs at 1200 kW in one month (0.8), nine at 1500 kW in another (1).
+    let (short, long) = (month(dec!(1200), 3), month(dec!(1500), 9));
+    let mut months: [Factors; 12] = Default::default();
+    months[2] = factors(&short);
+    months[7] = factors(&long);
+    let mean = Factors::twelve_month_mean(&months).unwrap();
+    assert_eq!(mean.get(b), Some(dec!(0.9)));
+    assert_eq!(mean.get(Bin::from_index(16)), None);
+    // (3 × 1200 + 9 × 1500) ÷ 12 = 1425 kW; ÷ 1500 kW = 0.95
+    assert_eq!(factors(&[short, long].concat()).get(b), Some(dec!(0.95)));
+
+    let of = |f| Factors::new([(b, f)]).unwrap();
+    let mut months: [Factors; 12] = Default::default();
+    (months[0], months[1], months[11]) = (of(dec!(0.8)), of(dec!(0.9)), of(dec!(1.0)));
+    assert_eq!(Factors::twelve_month_mean(&months).unwrap().get(b), Some(dec!(0.9)));
+    assert_eq!(Factors::twelve_month_mean(&Default::default()).unwrap(), Factors::default());
 }
 
 #[test]
@@ -883,6 +961,86 @@ fn b10_an_initial_assignment_starts_on_a_first() {
         Election::Initial { method: Method::Exact, from: date(2027, 3, 2) }.effective_from(),
         Err(Error::NotFirstOfMonth { .. })
     ));
+}
+
+/// 3.3: exact in the planned-value model, flat-rate in the forecast model unless the grid
+/// operator assigned exact on request.
+#[test]
+fn non_fluctuating_plants_follow_their_balancing_model() {
+    let on = date(2027, 3, 1);
+    let planned = facts(NonFluctuating, PlannedValue, false, METERED);
+    let forecast = facts(NonFluctuating, Forecast, false, METERED);
+    let requested = Facts { exact_on_request: true, ..forecast };
+    let a = method::applicable(&requested, &[], on).unwrap();
+    assert_eq!((a.method, a.reason), (Method::Exact, Reason::ExactOnRequest));
+
+    let elect = |m| [Election::Annual { method: m, declared_on: date(2026, 11, 2) }];
+    for (f, m, admitted) in [
+        (planned, Method::Exact, true),
+        (planned, Method::FlatRate, false),
+        (forecast, Method::Exact, false),
+        (forecast, Method::FlatRate, true),
+        (requested, Method::Exact, true),
+        (requested, Method::FlatRate, true),
+        (requested, Method::Simplified, false),
+    ] {
+        assert_eq!(method::applicable(&f, &elect(m), on).is_ok(), admitted, "{:?} {m}", f.model);
+    }
+}
+
+#[test]
+fn check_names_an_election_only_if_it_is_still_to_take_effect() {
+    let pending = facts(WindOnshore, Forecast, false, Metering::None);
+    let e = [Election::Annual { method: Method::Exact, declared_on: date(2026, 11, 2) }];
+    for (on, expected) in [(date(2026, 12, 31), Some(date(2027, 1, 1))), (date(2027, 1, 1), None)] {
+        let Err(Error::MethodMismatch { elected_from, .. }) = method::check(&pending, &e, Method::Exact, on)
+        else {
+            panic!("expected a mismatch on {on}");
+        };
+        assert_eq!(elected_from, expected);
+    }
+    // Wind-Bin onshore is closed for being onshore, agreed factors or not
+    let onshore = Facts { wind_bin_factors_agreed: true, ..facts(WindOnshore, Forecast, false, METERED) };
+    let err = method::check(&onshore, &[], Method::WindBin, date(2027, 1, 1)).unwrap_err();
+    assert!(matches!(err, Error::MethodNotAdmissible { reason, .. } if reason.contains("offshore")), "{err}");
+}
+
+/// 010-unambiguous-inputs/SR-004: the order of the list is not a declaration.
+#[test]
+fn elections_for_one_day_must_name_one_method() {
+    let annual = |method, month, day| Election::Annual { method, declared_on: date(2026, month, day) };
+    let exact = annual(Method::Exact, 11, 2);
+    let simplified = annual(Method::Simplified, 11, 20);
+    let flat = Election::Initial { method: Method::FlatRate, from: date(2027, 1, 1) };
+    let on = date(2027, 3, 1);
+    let conflict = Error::ConflictingElections {
+        effective_from: date(2027, 1, 1),
+        methods: [Method::Exact, Method::Simplified],
+    };
+    let f = facts(WindOnshore, Forecast, false, METERED);
+    for list in [
+        vec![exact, simplified],
+        vec![simplified, exact],
+        vec![flat, simplified, exact],
+        vec![exact, flat, simplified],
+    ] {
+        assert_eq!(method::applicable(&f, &list, on).unwrap_err(), conflict);
+        assert_eq!(method::check(&f, &list, Method::Exact, on).unwrap_err(), conflict);
+    }
+    // the same method twice is no conflict
+    assert_eq!(applies(&f, &[exact, annual(Method::Exact, 11, 20)], on), Method::Exact);
+    // a later election ends the conflict, and one not yet in force does not matter
+    let next = Election::Annual { method: Method::Simplified, declared_on: date(2027, 11, 2) };
+    assert_eq!(applies(&f, &[exact, next, simplified], date(2028, 1, 1)), Method::Simplified);
+    assert_eq!(method::applicable(&f, &[exact, next, simplified], on).unwrap_err(), conflict);
+    assert_eq!(applies(&f, &[exact, next], on), Method::Exact);
+    // Wind-Bin for one day as annual and as initial: the annual one admits it
+    let mut off = facts(PlantKind::WindOffshore, Forecast, false, METERED);
+    off.wind_bin_factors_agreed = true;
+    let initial = Election::Initial { method: Method::WindBin, from: date(2027, 1, 1) };
+    let yearly = annual(Method::WindBin, 11, 30);
+    assert_eq!(applies(&off, &[initial, yearly], on), Method::WindBin);
+    assert_eq!(applies(&off, &[yearly, initial], on), Method::WindBin);
 }
 
 #[test]

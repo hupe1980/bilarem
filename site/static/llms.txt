@@ -7,36 +7,36 @@ Install: `cargo add bilarem` (Rust), `pip install bilarem` (Python), `brew insta
 ## Start
 
 - [Getting started](https://hupe1980.github.io/bilarem/docs/getting-started/): Install bilarem and settle one Redispatch measure in one call; then the same, one rule at a time.
-- [Settling a measure](https://hupe1980.github.io/bilarem/docs/settlement/): Settle one technical resource for one redispatch measure in one call, and a wind farm behind one grid connection: the rows, the comparison basis, every input problem at once, the trace table and CSV.
-- [Files, command line and calculator](https://hupe1980.github.io/bilarem/docs/data/): Settle from files without writing Rust: the JSON case (strict: an unknown field is an error), the rows CSV German Excel saves, the other party's values, the bilarem command and the browser calculator.
-- [Python](https://hupe1980.github.io/bilarem/docs/python/): bilarem from Python: settle Redispatch 2.0 lost energy and compare with Decimal and datetime, from CSV, pandas or polars; typed, free-threaded, with errors that name the chapter.
+- [Settling a measure](https://hupe1980.github.io/bilarem/docs/settlement/): Settle a redispatch measure in one call, for one plant or a wind farm behind one connection: rows, basis, every input problem at once, trace and CSV.
+- [Files, command line and calculator](https://hupe1980.github.io/bilarem/docs/data/): Settle from files without code: the JSON case, the rows CSV German Excel saves, the other party's values, the bilarem command and the browser calculator.
+- [Python](https://hupe1980.github.io/bilarem/docs/python/): Redispatch 2.0 lost energy in Python: settle and compare with Decimal and datetime, from CSV, pandas or polars; typed, free-threaded, no dependencies.
 
 ## Concepts
 
 - [Time](https://hupe1980.github.io/bilarem/docs/time/): Quarter hours as UTC instants, settlement days and months in Europe/Berlin, the solar plant factor in UTC+1, and the two daylight-saving days.
 - [Lost energy](https://hupe1980.github.io/bilarem/docs/lost-energy/): The shape every BilAReM formula shares: direction and sign, the limit P_lim, the minimum of bounds, the quarter-hour factor and the clamp.
 - [Results and errors](https://hupe1980.github.io/bilarem/docs/results-and-errors/): Every lost-energy result carries its terms, the binding term, the limit and the chapter; every error carries its data, the chapter and the text's remedy.
-- [Methods](https://hupe1980.github.io/bilarem/docs/methods/): Which settlement method applies to a plant on a day under BilAReM: exact, simplified, flat-rate or Wind-Bin, elections, the 2028 flat-rate end, and quarter-hour metering.
+- [Methods](https://hupe1980.github.io/bilarem/docs/methods/): Which BilAReM method applies to a plant on a day: exact, simplified, flat-rate or Wind-Bin, after elections, metering and the end of flat-rate in 2028.
 
 ## Rules
 
-- [Wind](https://hupe1980.github.io/bilarem/docs/wind/): Lost energy of onshore and offshore wind under BilAReM: exact and simplified methods, the comparison window and correction factor, the certified power curve, and the flat-rate method with P_0.
-- [Wind-Bin](https://hupe1980.github.io/bilarem/docs/wind-bin/): The Wind-Bin method for offshore wind (BilAReM 3.2.3.2): bins of 0.5 m/s, the power factor from SCADA data, the substitute chain, the loss factor and the composed correction factor.
-- [Solar](https://hupe1980.github.io/bilarem/docs/solar/): Lost energy of solar plants under BilAReM: the exact and simplified methods with the comparison day, and the flat-rate method with the plant-factor table in UTC+1.
-- [Non-fluctuating plants](https://hupe1980.github.io/bilarem/docs/non-fluctuating/): Lost energy and extra energy of dispatchable plants (hydro, biomass, CHP, storage) under BilAReM 3.3: the exact method from planning data and the flat-rate method with P_0.
+- [Wind](https://hupe1980.github.io/bilarem/docs/wind/): Lost energy of wind turbines under BilAReM 3.2.2: the comparison window, the correction factor, the certified power curve, and flat-rate with P_0.
+- [Wind-Bin](https://hupe1980.github.io/bilarem/docs/wind-bin/): The Wind-Bin method for offshore wind (BilAReM 3.2.3.2): bins of 0.5 m/s, factors from SCADA data, substitutes, the loss factor, and a full example.
+- [Solar](https://hupe1980.github.io/bilarem/docs/solar/): Lost energy of solar plants under BilAReM 3.2.4: exact and simplified with the comparison day, flat-rate with the plant-factor table in UTC+1.
+- [Non-fluctuating plants](https://hupe1980.github.io/bilarem/docs/non-fluctuating/): Lost and extra energy of hydro, biomass, CHP and storage under BilAReM 3.3: the exact method from planning data and the flat-rate method with P_0.
 - [Overbuild and split](https://hupe1980.github.io/bilarem/docs/overbuild-and-split/): Capping the lost energy of several plants behind one grid connection (BilAReM 3.4), and splitting a market-location value onto its plants with a named key.
 
 ## Process
 
-- [Balancing](https://hupe1980.github.io/bilarem/docs/balancing/): The planned-value and forecast models of BilAReM chapter 2: the 2.1.3 financial correction, effective dates and the assignment notice for migrating to the planned-value model.
-- [Deadlines](https://hupe1980.github.io/bilarem/docs/deadlines/): BilAReM deadlines on the MaKo working-day calendar: weather data by the 4th working day, the new-SR notice, the forecast-model pre-information and the three-month reconciliation window.
-- [Reconciliation](https://hupe1980.github.io/bilarem/docs/reconciliation/): Compare your Redispatch settlement with the other party's lost energy per quarter hour: the differing quarter hours, the ones missing on either side, why, and whether the 100 kWh clearing threshold is reached.
+- [Balancing](https://hupe1980.github.io/bilarem/docs/balancing/): BilAReM chapter 2: the planned-value and forecast models, the 2.1.3 financial correction, and dates and notices for moving to the planned-value model.
+- [Deadlines](https://hupe1980.github.io/bilarem/docs/deadlines/): BilAReM deadlines in working days: weather data by the 4th working day, the new-SR notice, forecast pre-information, and three months to reconcile.
+- [Reconciliation](https://hupe1980.github.io/bilarem/docs/reconciliation/): Compare lost energy with the other party per quarter hour: what differs and why, what is missing, and whether the 100 kWh clearing threshold is reached.
 
 ## Reference
 
 - [Readings](https://hupe1980.github.io/bilarem/docs/readings/): Where the BilAReM text allows more than one reading, which one bilarem takes and why; and the errors in the text.
 - [Design](https://hupe1980.github.io/bilarem/docs/design/): How bilarem is built: exact decimals, checked arithmetic, no panics, instants for time, two dependencies, the serde feature, and how it is verified.
-- [Glossary](https://hupe1980.github.io/bilarem/docs/glossary/): BilAReM's German terms and symbols in English, and where each lives in bilarem: Ausfallarbeit, Vergleichszeitraum, Anlagenfaktor, Wind-Bin, Planwertmodell and more.
+- [Glossary](https://hupe1980.github.io/bilarem/docs/glossary/): BilAReM's German terms and symbols in English and in bilarem: Ausfallarbeit, Vergleichszeitraum, Anlagenfaktor, Wind-Bin, Planwertmodell and more.
 - [Regulatory basis](https://hupe1980.github.io/bilarem/docs/regulatory-basis/): The sources behind bilarem: BNetzA decision BK6-23-241 (BilAReM) of 7 May 2026, its dates, scope and chapter structure, and the documents it refers to.
 
 ## Optional

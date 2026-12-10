@@ -4,12 +4,15 @@
   <p class="eyebrow">Redispatch 2.0 · BilAReM · BK6-23-241 · experimental, pre-1.0</p>
   <h1>Lost energy, settled <em>exactly as the text says</em></h1>
   <p class="lede">
-    <b>bilarem</b> is a Rust library that computes the <i lang="de">Ausfallarbeit</i> of
-    every quarter hour under the Bundesnetzagentur's BilAReM rules, in force since
-    1 July 2026. Settle a measure in one call, send a trace the other party can check,
-    and find the quarter hours where your numbers differ. Exact decimals, no panics, and
-    every number names the term and the chapter that produced it. No Rust? The same
-    from Python, from a CSV on the command line, or in the browser.
+    <b>bilarem</b> computes the <i lang="de">Ausfallarbeit</i> of Redispatch 2.0 measures
+    under the Bundesnetzagentur's BilAReM rules, in force since 1 July 2026. Settle a
+    measure in one call, send a trace the other party can check, and find the quarter
+    hours where your numbers differ: in Rust, in Python, from a CSV on the command line,
+    or in the browser.
+  </p>
+  <p class="fine" lang="de">
+    Ausfallarbeit nach BilAReM berechnen und abgleichen: Spitzabrechnung, vereinfachte
+    Spitzabrechnung, Pauschal-Abrechnung und Wind-Bin-Verfahren, je Viertelstunde.
   </p>
   <ul class="badges" aria-label="Facts">
     <li class="chip">Wind · Wind-Bin · Solar · Dispatchable</li>
@@ -103,7 +106,7 @@ brew install hupe1980/tap/bilarem</code></pre>
 <section class="why">
   <h2>Why trust the numbers</h2>
   <div class="cards stats">
-    <article><p class="big">63</p><p>worked cases with expected values from production settlement engines.</p></article>
+    <article><p class="big">3,600</p><p>cases recomputed in Python from the text alone, compared value by value.</p></article>
     <article><p class="big">10,000</p><p>random cases per property: signs, clamps, monotonicity, exact conservation, no panic on extreme values.</p></article>
     <article><p class="big">36,890</p><p>days of the working-day calendar, 2000–2100, compared with the reference implementation.</p></article>
     <article><p class="big">0</p><p><code>unwrap</code>, <code>expect</code>, indexing or unchecked arithmetic in the library, enforced by Clippy.</p></article>
@@ -112,38 +115,12 @@ brew install hupe1980/tap/bilarem</code></pre>
 
 <section class="faq">
   <h2>Questions</h2>
+  {% for item in section.extra.faq %}
   <details>
-    <summary>Who is bilarem for?</summary>
-    <p>Grid operators (ANB/VNB/ÜNB) settling Redispatch 2.0, plant operators and direct marketers checking what they are paid, and software vendors building either side. It is a library: you bring the measurements, it brings the rules.</p>
+    <summary>{{ item.q }}</summary>
+    <p>{{ item.a | markdown(inline=true) | safe }}</p>
   </details>
-  <details>
-    <summary>Can I use it without writing Rust?</summary>
-    <p>Yes. From <a href="{{ get_url(path='@/docs/python.md') }}">Python</a> (<code>pip install bilarem</code>), or save the quarter hours from Excel as CSV and settle them in the <a href="{{ get_url(path='@/calculator.md') }}">calculator</a>, which runs in your browser and sends nothing, or with the <code>bilarem</code> command (<code>brew install hupe1980/tap/bilarem</code>). All of them compare with the other party's values too.</p>
-  </details>
-  <details>
-    <summary>Does it exchange Redispatch 2.0 messages?</summary>
-    <p>No. bilarem computes; the market communication (Abruf, Aktivierung, MSCONS series) and the weather models behind the theoretical output belong to the systems around it.</p>
-  </details>
-  <details>
-    <summary>How does it round?</summary>
-    <p>The rules never round. <code>round_kwh</code> rounds a quarter hour's lost energy once, to 3 decimals of kWh, half away from zero, after the overbuild cap: the precision of the market's metering series. A settlement's total is the sum of those rounded values, as the parties exchange them.</p>
-  </details>
-  <details>
-    <summary>How do I reconcile with the plant operator?</summary>
-    <p>Pass their quarter-hour values to <code>compare</code>. It rounds both sides the same way and lists each quarter hour that differs, with the term that decided yours, and each quarter hour only one side has. <a href="{{ get_url(path='@/docs/reconciliation.md') }}">See reconciliation.</a></p>
-  </details>
-  <details>
-    <summary>Is a difference worth a clearing?</summary>
-    <p>The TSO process documents (Rahmendokument 6.1.5, consultation draft) set the threshold at 100&nbsp;kWh per TR and measure. <code>clearing_threshold_reached()</code> on a comparison answers it, and the reconciliation guide lists the valid clearing grounds.</p>
-  </details>
-  <details>
-    <summary>Can it settle a wind farm behind one grid connection?</summary>
-    <p>Yes. Settle each turbine, then <code>settle_location</code> applies the connection cap of BilAReM 3.4 per quarter hour on exact values and returns every turbine's capped settlement, ready to print, export and compare. <a href="{{ get_url(path='@/docs/settlement.md') }}">See settling a measure.</a></p>
-  </details>
-  <details>
-    <summary>What if the text is ambiguous?</summary>
-    <p>Where BilAReM allows two readings, such as how to average a power curve over a quarter hour, bilarem makes you choose and documents both. <a href="{{ get_url(path='@/docs/readings.md') }}">See the readings.</a></p>
-  </details>
+  {% endfor %}
 </section>
 
 <script type="application/ld+json">
@@ -151,14 +128,9 @@ brew install hupe1980/tap/bilarem</code></pre>
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    { "@type": "Question", "name": "Who is bilarem for?", "acceptedAnswer": { "@type": "Answer", "text": "Grid operators settling Redispatch 2.0, plant operators and direct marketers checking what they are paid, and software vendors building either side." } },
-    { "@type": "Question", "name": "Can I settle Redispatch lost energy without writing Rust?", "acceptedAnswer": { "@type": "Answer", "text": "Yes: from Python with pip install bilarem, or save the quarter hours from Excel as CSV and settle them in the bilarem calculator in the browser, which sends nothing, or with the bilarem command line tool; all of them compare with the other party's values." } },
-    { "@type": "Question", "name": "Does bilarem exchange Redispatch 2.0 messages?", "acceptedAnswer": { "@type": "Answer", "text": "No. bilarem computes lost energy; market communication and weather models belong to the systems around it." } },
-    { "@type": "Question", "name": "How does bilarem round lost energy?", "acceptedAnswer": { "@type": "Answer", "text": "Once per quarter hour, to 3 decimals of kWh, half away from zero, after the overbuild cap; a settlement's total sums the rounded values. The rules themselves never round." } },
-    { "@type": "Question", "name": "How do I reconcile Redispatch lost energy with the plant operator?", "acceptedAnswer": { "@type": "Answer", "text": "Pass their quarter-hour values to compare: both sides are rounded alike, and every differing or one-sided quarter hour is listed with the term that decided yours." } },
-    { "@type": "Question", "name": "Is a Redispatch lost-energy difference worth a clearing?", "acceptedAnswer": { "@type": "Answer", "text": "The TSO process documents (Rahmendokument 6.1.5, consultation draft) set the clearing threshold at 100 kWh per TR and measure; clearing_threshold_reached() on a comparison answers it." } },
-    { "@type": "Question", "name": "Can bilarem settle a wind farm behind one grid connection?", "acceptedAnswer": { "@type": "Answer", "text": "Yes: settle_location applies the connection cap of BilAReM 3.4 per quarter hour on exact values and returns every turbine's capped settlement." } },
-    { "@type": "Question", "name": "What if the BilAReM text is ambiguous?", "acceptedAnswer": { "@type": "Answer", "text": "Where the text allows two readings, bilarem makes the caller choose and documents both." } }
+    {% for item in section.extra.faq -%}
+    { "@type": "Question", "name": {{ item.q | json_encode | safe }}, "acceptedAnswer": { "@type": "Answer", "text": {{ item.a | markdown(inline=true) | json_encode | safe }} } }{% if not loop.last %},{% endif %}
+    {% endfor %}
   ]
 }
 </script>

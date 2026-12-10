@@ -54,6 +54,7 @@ main { min-height: 60vh; }
 .hero h1 { margin: 0 0 1rem; max-width: 22ch; }
 .hero h1 em { color: var(--accent); font-style: normal; }
 .lede { font-size: 1.12rem; color: var(--muted); max-width: var(--measure); margin: 0 0 1.25rem; }
+.hero .fine { color: var(--muted); max-width: var(--measure); }
 .badges { display: flex; gap: .5rem; flex-wrap: wrap; margin: 0 0 1.5rem; padding: 0; list-style: none; }
 .chip {
   font-size: .8rem; border: 1px solid var(--line); background: var(--card);

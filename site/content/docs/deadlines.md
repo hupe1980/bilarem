@@ -1,6 +1,6 @@
 +++
 title = "Deadlines"
-description = "BilAReM deadlines on the MaKo working-day calendar: weather data by the 4th working day, the new-SR notice, the forecast-model pre-information and the three-month reconciliation window."
+description = "BilAReM deadlines in working days: weather data by the 4th working day, the new-SR notice, forecast pre-information, and three months to reconcile."
 weight = 31
 [extra]
 group = "Process"

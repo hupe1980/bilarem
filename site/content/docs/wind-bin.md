@@ -1,6 +1,6 @@
 +++
 title = "Wind-Bin"
-description = "The Wind-Bin method for offshore wind (BilAReM 3.2.3.2): bins of 0.5 m/s, the power factor from SCADA data, the substitute chain, the loss factor and the composed correction factor."
+description = "The Wind-Bin method for offshore wind (BilAReM 3.2.3.2): bins of 0.5 m/s, factors from SCADA data, substitutes, the loss factor, and a full example."
 weight = 21
 [extra]
 group = "Rules"
@@ -86,23 +86,81 @@ it drops invalid pairs and pairs below 10 % of rated power, takes each bin's mea
 and mean power (the *Durchschnittswertepaar*), reads the certified curve **at the bin's
 mean speed**, and returns each bin with its factor, or none when the bin is underfilled.
 
+## One factor per bin
+
+`Factors` holds the valid `KF_LBin` of one turbine for one month. A bin given twice or a
+negative factor is refused when the set is built, in any order of the list; 0 and factors
+above 1 are valid. As JSON a set is a list: `[{"bin": 10, "factor": "0.95"}]`.
+
+A month's factors stay valid for the same month of the next two years (3.2.3.2): the set of
+July 2027 also serves July 2028 and July 2029.
+
 ## Substitutes
 
-Not every bin fills every month. `bin::resolve` finds the factor for a quarter hour's wind
-speed, in the order the text prescribes:
+Not every bin fills every month. `Sources` names the four sets a factor may come from, and
+`resolve` takes the first that has the bin, in the order the text prescribes:
 
 1. outside cut-in and cut-out: **1**;
-2. the month's own valid bin;
-3. the **previous month**'s, then the **following month**'s;
-4. the **twelve-month mean** (you supply it per bin; the text does not say whether
-   factors or pairs are pooled);
+2. `month`: the month's own valid bin;
+3. `previous_month`, then `following_month`;
+4. `twelve_month_mean`: the twelve months before;
 5. otherwise **1**.
 
 The result carries its `BinSource`, so a reconciliation report can show where each
 factor came from.
+
+The text does not say what the twelve-month mean averages. Agree on one reading:
+
+| Reading | In bilarem |
+|---|---|
+| the mean of the monthly factors | `Factors::twelve_month_mean(&months)` |
+| one factor from all value pairs of the twelve months | `Factors::from_stats(&bin::stats(&pairs, …)?)` |
 
 ## The loss factor
 
 `KF_V` accounts for losses inside the park: the energy fed in at the grid connection over
 twelve months, divided by the sum the turbines produced. It must lie strictly between 0
 and 1; anything else is refused as implausible.
+
+## From SCADA data to lost energy
+
+One turbine, curtailed to 600 kW for a quarter hour at 7.5 m/s:
+
+```rust
+use bilarem::limit::Limit;
+use bilarem::settlement::{Plant, Row};
+use bilarem::wind::{CertifiedCurve, bin::{self, BinSource, Factors, Sample, Sources}};
+use bilarem::{Direction, Measure, Method, settle};
+use rust_decimal_macros::dec;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let rated = dec!(3000);
+    let curve = CertifiedCurve::new(&[(dec!(3), dec!(0)), (dec!(12), dec!(3000))], dec!(3), dec!(25))?;
+
+    // This month has no valid bin at 7.5 m/s; last month has three 10-minute pairs.
+    let last_month = [dec!(1410), dec!(1425), dec!(1440)]
+        .map(|kw| Sample { speed_ms: dec!(7.5), kw, valid: true });
+    let sources = Sources {
+        previous_month: Factors::from_stats(&bin::stats(&last_month, 10, &curve, rated)?)?,
+        ..Sources::default()
+    };
+
+    let speed = dec!(7.5);
+    let power = sources.resolve(speed, &curve)?;
+    assert_eq!((power.factor, power.source), (dec!(0.95), BinSource::PreviousMonth));
+    let kf_bin = bin::correction(power.factor, bin::loss_factor(dec!(970), dec!(1000))?)?;
+
+    let measure = Measure::new(
+        "2027-07-14T10:00+02:00".parse()?,
+        "2027-07-14T10:15+02:00".parse()?,
+        Direction::Negative,
+    )?;
+    let rows = [Row::new(measure.start())
+        .theoretical(curve.theoretical_kw(speed)?)
+        .wind_bin_factor(kf_bin)
+        .limit(Limit::Request { actual_kw: dec!(600), instructed_kw: dec!(600) })];
+    let s = settle(&measure, &Plant::wind_offshore(rated), Method::WindBin, &rows)?;
+    assert_eq!(s.total_kwh(), dec!(195.563)); // (0.9215 × 1500 kW − 600 kW) × ¼ h
+    Ok(())
+}
+```

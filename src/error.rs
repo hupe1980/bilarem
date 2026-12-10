@@ -10,6 +10,7 @@ use rust_decimal::Decimal;
 use crate::method::Method;
 use crate::settlement::{CsvProblem, Issue};
 use crate::time::QuarterHour;
+use crate::wind::bin::Bin;
 
 /// A chapter of BilAReM (BNetzA BK6-23-241, Anlage), e.g. `3.2.2.1`.
 ///
@@ -125,6 +126,11 @@ pub enum Error {
         /// The value passed.
         value: Decimal,
     },
+    /// A count that must be above zero.
+    NotPositive {
+        /// The field, e.g. `minutes_per_sample`.
+        field: &'static str,
+    },
     /// A float that is NaN or infinite, or too large for a decimal.
     NotFinite {
         /// The field.
@@ -173,6 +179,25 @@ pub enum Error {
     },
     /// An average over no values.
     NoSamples,
+    /// Two power factors for one wind bin (3.2.3.2).
+    DuplicateBin {
+        /// The bin given twice.
+        bin: Bin,
+    },
+    /// A power factor below zero (3.2.3.2: `KF_LBin ≥ 0`).
+    NegativeBinFactor {
+        /// The bin.
+        bin: Bin,
+        /// The factor passed.
+        value: Decimal,
+    },
+    /// Elections of different methods that take effect on the same day (3.2.1).
+    ConflictingElections {
+        /// The day both take effect.
+        effective_from: Date,
+        /// Two of the methods elected, in the order [`Method`] lists them.
+        methods: [Method; 2],
+    },
     /// A wind bin with fewer than three pairs or less than 30 minutes of valid data
     /// (3.2.3.2).
     BinUnderfilled {
@@ -302,11 +327,15 @@ impl Error {
             Self::NoComparisonDay { .. } => Chapter::SOLAR_EXACT,
             Self::NoLastUnrestricted { .. } => Chapter::WIND_FLAT_RATE,
             Self::InvalidCurve { .. } => Chapter::WIND_EXACT,
-            Self::LossFactorOutOfRange { .. } | Self::BinUnderfilled { .. } => Chapter::WIND_BIN,
+            Self::LossFactorOutOfRange { .. }
+            | Self::BinUnderfilled { .. }
+            | Self::DuplicateBin { .. }
+            | Self::NegativeBinFactor { .. } => Chapter::WIND_BIN,
             Self::BeforeBilarem { .. }
             | Self::MethodNotAdmissible { .. }
             | Self::MethodMismatch { .. }
             | Self::NoMethod { .. }
+            | Self::ConflictingElections { .. }
             | Self::NotFirstOfMonth { .. } => Chapter::METHODS,
             Self::NotEffectiveDate { .. } | Self::NoticeTooShort { .. } | Self::NoReturnToForecast => {
                 Chapter::ASSIGNMENT
@@ -318,6 +347,7 @@ impl Error {
             | Self::TimeOutOfRange
             | Self::EmptyMeasure { .. }
             | Self::Negative { .. }
+            | Self::NotPositive { .. }
             | Self::NotFinite { .. }
             | Self::DuplicateQuarterHour { .. }
             | Self::NoSamples
@@ -339,7 +369,15 @@ impl Error {
             }
             Self::TimeOutOfRange => "pass an instant between the years 0001 and 9998",
             Self::EmptyMeasure { .. } => "the end is exclusive and must be a later quarter-hour start",
-            Self::Negative { .. } => "powers, capacities and irradiance are quarter-hour means ≥ 0",
+            Self::Negative { .. } => {
+                "pass a value of zero or more, and check the sign convention of its source"
+            }
+            Self::NotPositive { .. } => "pass a number above zero",
+            Self::DuplicateBin { .. } => "pass one factor per bin: the list may have been merged twice",
+            Self::NegativeBinFactor { .. } => "KF_LBin is at least 0: set a negative mean power to 0",
+            Self::ConflictingElections { .. } => {
+                "pass only the election that counts: the text does not rank two declarations for one day"
+            }
             Self::NotFinite { .. } => "pass a finite number",
             Self::Overflow { .. } => "check the units (kW, kWh, kW/m²): no quarter-hour mean is this large",
             Self::DivisionByZero { .. } => {
@@ -362,7 +400,7 @@ impl Error {
             Self::NoSamples => "pass at least one value",
             Self::BinUnderfilled { .. } => {
                 "use the substitute in the text's order: previous month, following month, the \
-                 twelve-month mean, else 1 (bin::resolve)"
+                 twelve-month mean, else 1 (bin::Sources::resolve)"
             }
             Self::LossFactorOutOfRange { .. } => {
                 "E_Einsp must be below ΣE_WEA, both over twelve months of complete SCADA pairs"
@@ -418,6 +456,14 @@ impl Error {
                 write!(f, "measure from {start} to {end} is empty (Redispatch-Maßnahme)")
             }
             Self::Negative { field, value } => write!(f, "{field} is negative: {value}"),
+            Self::NotPositive { field } => write!(f, "{field} is zero"),
+            Self::DuplicateBin { bin } => write!(f, "{bin} has more than one power factor (Leistungsfaktor)"),
+            Self::NegativeBinFactor { bin, value } => {
+                write!(f, "{bin} has a negative power factor (Leistungsfaktor): {value}")
+            }
+            Self::ConflictingElections { effective_from, methods: [a, b] } => {
+                write!(f, "both {a} and {b} are elected (Festlegung) from {effective_from}")
+            }
             Self::NotFinite { field } => write!(f, "{field} is not a finite number"),
             Self::Overflow { .. } => f.write_str("arithmetic overflow"),
             Self::DivisionByZero { field, .. } => write!(f, "divisor {field} is zero or negative"),

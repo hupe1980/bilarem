@@ -1,6 +1,6 @@
 +++
 title = "Reconciliation"
-description = "Compare your Redispatch settlement with the other party's lost energy per quarter hour: the differing quarter hours, the ones missing on either side, why, and whether the 100 kWh clearing threshold is reached."
+description = "Compare lost energy with the other party per quarter hour: what differs and why, what is missing, and whether the 100 kWh clearing threshold is reached."
 weight = 32
 [extra]
 group = "Process"

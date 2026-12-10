@@ -4,6 +4,31 @@ All notable changes to this crate. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.8.0 (2026-12-10)
+
+### Added
+
+- `wind::bin::Factors`: the `KF_LBin` of one period, one per bin and none below 0, checked
+  when the set is built, from code or JSON. `Factors::from_stats` takes a month's bins,
+  `Factors::twelve_month_mean` averages twelve months.
+- `Bin::from_index`; `Bin` prints as `bin 10 (5.0 m/s)`.
+- `Error::DuplicateBin`, `Error::NegativeBinFactor`, `Error::ConflictingElections`,
+  `Error::NotPositive`.
+
+### Changed
+
+- `wind::bin::resolve` is `Sources { month, previous_month, following_month,
+  twelve_month_mean }.resolve(speed, &curve)`.
+- `Bin::index` is a `u32`; a negative index in JSON is refused.
+
+### Fixed
+
+- Two factors for one wind bin were resolved by their order in the list, and a negative
+  factor was returned. Both are refused, in every source.
+- Two elections of different methods for the same day were decided by their order in the
+  list. `method::applicable` and `method::check` refuse them.
+- `bin::stats` took samples of 0 minutes and left every bin underfilled; it refuses them.
+
 ## 0.7.0 (2026-12-06)
 
 ### Changed

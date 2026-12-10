@@ -15,6 +15,8 @@ where they might differ, and why bilarem reads the text as it does.
 | Question | Readings | In bilarem |
 |---|---|---|
 | The theoretical output of a quarter hour from several wind-speed samples (3.2.2.1) | the curve at the mean speed, or the mean of the curve | `wind::Averaging`, no default |
+| The twelve-month mean of a wind bin (3.2.3.2) | the mean of the monthly factors, or one factor from all value pairs | `Factors::twelve_month_mean`, or `Factors::from_stats` over the twelve months |
+| Two elections for the same day that name different methods (3.2.1) | the text ranks neither above the other | refused; pass the one that counts |
 
 ## Readings bilarem takes
 
@@ -26,7 +28,6 @@ where they might differ, and why bilarem reads the text as it does.
 | Comparison-day thresholds | quarter hours **≥ 10 %** count in the means; a day qualifies with one **> 10 %** | the text says "mindestens" in the first sentence and "mehr als" in the second |
 | The comparison day after the measure | stepped over dark days like the day before | the text describes stepping back only; the rule is symmetric |
 | `P_zertLK` of a bin (3.2.3.2) | the certified curve at the bin's **mean speed** | the text compares the bin's mean value pair with the curve; the bin centre differs by at most 0.25 m/s of slope |
-| The twelve-month mean of a bin | supplied by the caller | the text does not say whether factors or value pairs are pooled |
 | Order of `KF × P_theo` | one quotient, multiplied first | `KF` is its own symbol only for readability, as the decision's reasoning says |
 | Rounding | none in the rules; `round_kwh` to 3 decimals of kWh, half away from zero, at the edge | the text names no precision; the metering series carry 3 decimals |
 | Working day | the market-communication definition (BK6-24-174) | BilAReM does not define it; the Redispatch 2.0 process documents quote that definition |

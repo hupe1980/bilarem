@@ -336,3 +336,97 @@ proptest! {
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------
+// Keyed inputs (010-unambiguous-inputs): the order of a list never decides.
+
+use bilarem::balancing::BalancingModel;
+use bilarem::method::{self, Election, Facts, Metering};
+use bilarem::wind::CertifiedCurve;
+use bilarem::wind::bin::{Bin, Factors, Sources};
+use bilarem::{Error, PlantKind};
+
+/// A list and one of its orderings.
+fn two_orders<T: Clone + std::fmt::Debug>(
+    item: impl Strategy<Value = T>,
+    len: std::ops::Range<usize>,
+) -> impl Strategy<Value = (Vec<T>, Vec<T>)> {
+    proptest::collection::vec(item, len).prop_flat_map(|v| (Just(v.clone()), Just(v).prop_shuffle()))
+}
+
+fn election() -> impl Strategy<Value = Election> {
+    (any_method(), any::<bool>(), 2026i16..2029, 1i8..13).prop_map(|(method, annual, y, m)| {
+        let day = jiff::civil::date(y, m, 1);
+        if annual {
+            Election::Annual { method, declared_on: day }
+        } else {
+            Election::Initial { method, from: day }
+        }
+    })
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(10_000))]
+
+    /// SC-001: every order of a list of factors gives the same set or the same error, and
+    /// a set never holds a duplicate or a negative factor.
+    #[test]
+    fn the_order_of_bin_factors_does_not_matter(
+        (a, b) in two_orders((0u32..40, -50i64..1500).prop_map(|(i, f)| (Bin::from_index(i), Decimal::new(f, 3))), 0..8),
+        speed in 0i64..300,
+    ) {
+        let set = Factors::new(a.iter().copied());
+        prop_assert_eq!(&set, &Factors::new(b));
+        let mut bins: Vec<Bin> = a.iter().map(|(bin, _)| *bin).collect();
+        bins.sort_unstable();
+        bins.dedup();
+        prop_assert_eq!(set.is_ok(), bins.len() == a.len() && a.iter().all(|(_, f)| *f >= Decimal::ZERO));
+        if let Ok(month) = set {
+            prop_assert_eq!(month.iter().count(), a.len());
+            let curve = CertifiedCurve::new(
+                &[(Decimal::from(3), Decimal::ZERO), (Decimal::from(12), Decimal::from(3000))],
+                Decimal::from(3),
+                Decimal::from(25),
+            ).unwrap();
+            let found = Sources { month, ..Sources::default() }.resolve(Decimal::new(speed, 1), &curve).unwrap();
+            prop_assert!(found.factor >= Decimal::ZERO);
+        }
+    }
+
+    /// SC-001: every order of the elections gives the same method or the same error.
+    #[test]
+    fn the_order_of_elections_does_not_matter((a, b) in two_orders(election(), 0..6), month in 1i8..13) {
+        let facts = Facts {
+            kind: PlantKind::WindOffshore,
+            model: BalancingModel::Forecast,
+            metering: Metering::Since(jiff::civil::date(2020, 1, 1)),
+            flat_rate_at_publication: true,
+            weather_measured_at_tr: false,
+            wind_bin_factors_agreed: true,
+            exact_on_request: false,
+        };
+        let day = jiff::civil::date(2028, month, 15);
+        let found = method::applicable(&facts, &a, day);
+        prop_assert_eq!(&found, &method::applicable(&facts, &b, day));
+        if let Err(Error::ConflictingElections { methods: [x, y], .. }) = found {
+            prop_assert!(x != y);
+        }
+    }
+
+    /// The mean of any twelve sets neither panics nor leaves the range of its factors.
+    #[test]
+    fn the_twelve_month_mean_stays_in_range(factors in proptest::collection::vec(opt(any_dec()), 12)) {
+        let bin = Bin::from_index(10);
+        let sets: Vec<Factors> =
+            factors.iter().map(|f| Factors::new(f.map(|f| (bin, f.abs()))).unwrap()).collect();
+        if let Ok(mean) = Factors::twelve_month_mean(&sets.try_into().unwrap()) {
+            let given: Vec<Decimal> = factors.iter().flatten().map(|f| f.abs()).collect();
+            prop_assert_eq!(mean.get(bin).is_some(), !given.is_empty());
+            if let (Some(m), Some(lo), Some(hi)) = (mean.get(bin), given.iter().min(), given.iter().max()) {
+                // The quotient is rounded at the last of 28 digits.
+                let ulp = *hi * Decimal::new(1, 24) + Decimal::new(1, 24);
+                prop_assert!(*lo - ulp <= m && m - ulp <= *hi);
+            }
+        }
+    }
+}

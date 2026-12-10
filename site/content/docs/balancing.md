@@ -1,6 +1,6 @@
 +++
 title = "Balancing"
-description = "The planned-value and forecast models of BilAReM chapter 2: the 2.1.3 financial correction, effective dates and the assignment notice for migrating to the planned-value model."
+description = "BilAReM chapter 2: the planned-value and forecast models, the 2.1.3 financial correction, and dates and notices for moving to the planned-value model."
 weight = 30
 [extra]
 group = "Process"

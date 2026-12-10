@@ -1,0 +1,14 @@
+<!-- The share image: rsvg-convert site/og.svg -o site/static/og.png -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" font-family="Helvetica, Arial, sans-serif">
+  <rect width="1200" height="630" fill="#0b1416"/>
+  <g transform="translate(80 76) scale(3)">
+    <rect width="32" height="32" rx="7" fill="#0f766e"/>
+    <path d="M7 22h4v-6H7zm7 0h4V10h-4zm7 0h4v-9h-4z" fill="#ccfbf1"/>
+    <path d="M6 9.5c4 2.5 8 2.5 10 0s6-2.5 10 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g>
+  <text x="206" y="146" font-size="64" font-weight="700" fill="#fff">bilarem</text>
+  <text x="80" y="310" font-size="66" font-weight="700" fill="#fff">Redispatch 2.0 lost energy,</text>
+  <text x="80" y="392" font-size="66" font-weight="700" fill="#5eead4">exactly as the text says</text>
+  <text x="80" y="480" font-size="34" fill="#b6c5c8">Ausfallarbeit per quarter hour after BilAReM (BK6-23-241)</text>
+  <text x="80" y="550" font-size="30" fill="#7f9499">Rust · Python · command line · browser</text>
+</svg>
