@@ -122,9 +122,16 @@ jobs:
       - name: Every file is attested by release.yml
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)
-          files=$(curl -fsSL --retry 5 "https://pypi.org/pypi/bilarem/$version/json" | jq -r '.urls[].filename')
-          # Three wheels for each of eight platforms, and the sdist.
-          [ "$(echo "$files" | wc -l)" -eq 25 ]
+          # Three wheels for each of eight platforms, and the sdist. PyPI lists new files
+          # with a delay.
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            files=$(curl -fsSL "https://pypi.org/pypi/bilarem/$version/json" | jq -r '.urls[].filename') || files=
+            count=$(grep -c . <<< "$files" || true)
+            [ "$count" -eq 25 ] && break
+            echo "attempt $attempt: $count of 25 files listed"
+            sleep 30
+          done
+          [ "$count" -eq 25 ]
           for f in $files; do
             curl -fsSL --retry 5 "https://pypi.org/integrity/bilarem/$version/$f/provenance" |
               jq -e --arg repo "$GITHUB_REPOSITORY" '.attestation_bundles[].publisher
