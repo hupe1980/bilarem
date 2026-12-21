@@ -22,6 +22,7 @@ __all__ = [
     "Settlement",
     "__version__",
     "compare",
+    "reimbursement",
     "settle",
 ]
 
@@ -57,6 +58,20 @@ def settle(case: Mapping[str, Any], rows: _Rows | None = None) -> Settlement:
 
 def compare(settlement: Settlement, theirs: _Theirs) -> Comparison:
     """Compare with the other party's lost energy per quarter hour (BilAReM 6.4.3)."""
+
+def reimbursement(
+    quarter: datetime | str,
+    lost_kwh: Decimal | int | float | str,
+    *,
+    id_aep: Decimal | int | float | str,
+    rebap: Decimal | int | float | str,
+) -> Decimal:
+    """The reimbursement of one quarter hour in the forecast model (BK8-26-001-A 2), €.
+
+    ``lost_kwh`` / 1000 * (72.5 % ``id_aep`` + 27.5 % ``rebap`` + 1.35 €/MWh), signed and
+    unrounded; ``id_aep`` is the ID1 index where no ID-AEP was determined. Raises ``Error``
+    for a quarter hour before 01.01.2027 or after 31.12.2031.
+    """
 
 @final
 class Settlement:

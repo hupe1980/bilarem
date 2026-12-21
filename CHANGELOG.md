@@ -4,6 +4,37 @@ All notable changes to this crate. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.9.0 (2026-12-22)
+
+Follows the final BK8-26-001-A of 10 December 2026, which replaces the draft bilarem
+used for late reports.
+
+### Added
+
+- `balancing::reimbursement`, `balancing::Prices`, `balancing::OVERHEAD_EUR_MWH`: the
+  reimbursement of the balancing the grid operator does not do in the forecast model, per
+  quarter hour: lost energy in MWh × (72.5 % ID-AEP + 27.5 % reBAP + 1.35 €/MWh), signed
+  (BK8-26-001-A 2.2–2.6). Refused outside 01.01.2027–31.12.2031 with
+  `Error::ReimbursementNotInForce`.
+- Python: `bilarem.reimbursement(quarter, lost_kwh, *, id_aep, rebap)`.
+- `Chapter::REIMBURSEMENT`, `Chapter::decision`: a chapter names its decision; BilAReM
+  chapters display and serialize as before.
+
+### Changed
+
+- A market adjustment counts in each quarter hour that begins after it was reported, not
+  only if reported before the measure began (BK8-26-001-A 2.5; reasons, Rn. 116, 119).
+  `Settlement::ignored` lists each quarter hour in which it did not count.
+- An unavailability always counts (2.5; Rn. 117), so it has no report time:
+  `Row::available(kw)`, field `available_kw`; the CSV column `available_reported_at` is
+  refused with the reason.
+- `Ignored` is `{ quarter, value }`: only a market adjustment can be late.
+
+### Fixed
+
+- A market adjustment reported during a measure was ignored for the whole measure, and a
+  late unavailability was not applied: both settled too much lost energy.
+
 ## 0.8.0 (2026-12-10)
 
 ### Added

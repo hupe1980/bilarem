@@ -6,12 +6,12 @@ build-backend = "maturin"
 name = "bilarem"
 # Version and readme from Cargo.toml.
 dynamic = ["version", "readme"]
-description = "Redispatch 2.0 lost energy (Ausfallarbeit) after BilAReM (BNetzA BK6-23-241), exact and cited"
+description = "Redispatch 2.0 lost energy (Ausfallarbeit) after BilAReM (BNetzA BK6-23-241) and the forecast-model reimbursement (BK8-26-001-A), exact and cited"
 requires-python = ">=3.11"
 license = "MIT OR Apache-2.0"
 # The license texts are found as LICENSE-* here: copies of the repository's, kept equal by
 # the tests. (Naming them in `license-files` collides with the crate's in the sdist.)
-keywords = ["redispatch", "redispatch 2.0", "bilarem", "ausfallarbeit", "lost energy", "bnetza", "energy", "settlement", "pandas"]
+keywords = ["redispatch", "redispatch 2.0", "bilarem", "ausfallarbeit", "lost energy", "bnetza", "aufwendungsersatz", "energy", "settlement", "pandas"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",

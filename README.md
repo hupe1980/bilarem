@@ -132,6 +132,7 @@ example above.
 | 3.4 | Every TR behind one grid location, capped at the connection | [`settle_location`](https://docs.rs/bilarem/latest/bilarem/fn.settle_location.html) |
 | | Rows and the other party's values from CSV, the case as JSON | [`rows_from_csv`](https://docs.rs/bilarem/latest/bilarem/settlement/fn.rows_from_csv.html), [`Case`](https://docs.rs/bilarem/latest/bilarem/struct.Case.html) |
 | 2, 2.1.3, 2.3.2 | Balancing models, financial correction, assignment notice | [`balancing`](https://docs.rs/bilarem/latest/bilarem/balancing/) |
+| BK8-26-001-A 2 | Forecast-model reimbursement: mixed price (ID-AEP, reBAP) plus overhead; late market adjustments per quarter hour | [`reimbursement`](https://docs.rs/bilarem/latest/bilarem/balancing/fn.reimbursement.html), [`Ignored`](https://docs.rs/bilarem/latest/bilarem/settlement/struct.Ignored.html) |
 | 3, 3.1 | Sign convention, the limit `P_lim` | [`Direction`], [`limit`](https://docs.rs/bilarem/latest/bilarem/limit/) |
 | 3.2.1, 3.2.3.1, 3.3 | Which method applies on a day, elections | [`method`](https://docs.rs/bilarem/latest/bilarem/method/) |
 | 3.2.2 | Wind: exact, simplified, flat-rate, comparison window, `P_0`, certified power curve | [`wind`](https://docs.rs/bilarem/latest/bilarem/wind/) |
@@ -151,7 +152,7 @@ German terms are search aliases in the API docs: search for *Ausfallarbeit*,
 (Abruf, Aktivierung, MaKo deadlines of chapters 4 and 5), reading MSCONS, the weather and
 physics behind `P_theo` and `G_i` (hub-height wind speed, the module plane: the
 [`renewables`](https://crates.io/crates/renewables) crate), and compensation in euros
-belong to the systems around it.
+beyond the formulas of 2.1.3 and BK8-26-001-A belong to the systems around it.
 
 ## Documentation
 

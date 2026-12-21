@@ -844,6 +844,39 @@ fn g1_the_financial_correction_is_signed() {
     assert_eq!(balancing::financial_correction(dec!(1200), dec!(1000), dec!(-50)).unwrap(), dec!(-10));
 }
 
+/// 011-bk8-final-text/SR-003: the reimbursement in the forecast model (BK8-26-001-A 2.2,
+/// 2.3, 2.4, 2.6), dated by Tz. 6.
+#[test]
+fn g2_the_reimbursement_is_the_mixed_price_plus_overhead_signed_and_dated() {
+    let q = |s: &str| -> QuarterHour { s.parse().unwrap() };
+    let prices = |id_aep, rebap| balancing::Prices { id_aep_eur_mwh: id_aep, rebap_eur_mwh: rebap };
+    // 72.5 % × 80 + 27.5 % × 120 = 58 + 33 = 91; (91 + 1.35) × 1 MWh
+    assert_eq!(prices(dec!(80), dec!(120)).mixed_eur_mwh().unwrap(), dec!(91));
+    let in_force = q("2027-01-01T00:00+01:00");
+    assert_eq!(
+        balancing::reimbursement(in_force, dec!(1000), prices(dec!(80), dec!(120))).unwrap(),
+        dec!(92.35)
+    );
+    // Negative prices: the plant operator pays (2.4). −145 − 27.5 + 1.35
+    assert_eq!(
+        balancing::reimbursement(in_force, dec!(1000), prices(dec!(-200), dec!(-100))).unwrap(),
+        dec!(-171.15)
+    );
+    // The overhead alone where the mixed price is zero; nothing without lost energy.
+    assert_eq!(balancing::reimbursement(in_force, dec!(400), prices(dec!(0), dec!(0))).unwrap(), dec!(0.54));
+    assert_eq!(balancing::reimbursement(in_force, dec!(0), prices(dec!(80), dec!(120))).unwrap(), dec!(0));
+    // In force from 01.01.2027 (Tz. 6) to 31.12.2031, Berlin days.
+    for (at, day) in
+        [("2026-12-31T23:45+01:00", date(2026, 12, 31)), ("2032-01-01T00:00+01:00", date(2032, 1, 1))]
+    {
+        let err = balancing::reimbursement(q(at), dec!(1000), prices(dec!(80), dec!(120))).unwrap_err();
+        assert_eq!(err, Error::ReimbursementNotInForce { date: day });
+        assert_eq!(err.chapter(), Some(Chapter::REIMBURSEMENT));
+        assert!(err.to_string().contains("(BK8-26-001-A 2)"), "{err}");
+    }
+    assert!(balancing::reimbursement(q("2031-12-31T23:45+01:00"), dec!(1), prices(dec!(1), dec!(1))).is_ok());
+}
+
 const METERED: Metering = Metering::Since(Date::constant(2020, 1, 1));
 
 fn facts(kind: PlantKind, model: BalancingModel, grandfathered: bool, metering: Metering) -> Facts {

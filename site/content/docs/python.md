@@ -1,6 +1,6 @@
 +++
 title = "Python"
-description = "Redispatch 2.0 lost energy in Python: settle and compare with Decimal and datetime, from CSV, pandas or polars; typed, free-threaded, no dependencies."
+description = "Redispatch 2.0 lost energy in Python: settle, compare and reimburse with Decimal and datetime, from CSV, pandas or polars; typed, free-threaded, no dependencies."
 weight = 4
 [extra]
 group = "Start"
@@ -74,6 +74,21 @@ print(comparison)
 Their values can also be CSV text, a pandas series indexed by quarter hour, or a mapping
 from quarter hour to kWh. `pd.DataFrame(comparison.records())` gives one row per
 differing quarter hour.
+
+## Reimbursement
+
+In the forecast model the grid operator reimburses the balancing it did not do
+(BK8-26-001-A): per quarter hour, the lost energy in MWh times 72.5 % ID-AEP, 27.5 % reBAP
+and 1.35 €/MWh. The prices are keywords, so they cannot be swapped.
+
+```python
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+q = datetime(2027, 3, 1, 10, tzinfo=ZoneInfo("Europe/Berlin"))
+eur = bilarem.reimbursement(q, Decimal("1000"), id_aep=80, rebap=120)
+assert eur == Decimal("92.35")                            # signed, unrounded
+```
 
 ## Threads
 

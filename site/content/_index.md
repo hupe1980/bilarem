@@ -26,6 +26,12 @@ a = "Yes: from [Python](@/docs/python.md), in the [browser calculator](@/calcula
 q = "How do I find where the other party's numbers differ?"
 a = "Pass their quarter-hour values to `compare`. It lists every quarter hour that differs, with the term that decided yours, those only one side has, and whether the 100 kWh clearing threshold of the process documents (a draft) is reached. [Reconciliation](@/docs/reconciliation.md)"
 [[extra.faq]]
+q = "Does a market adjustment or unavailability reported during a measure count?"
+a = "A market adjustment counts from the first quarter hour that begins after it reached the grid operator; before that, the energy stays lost energy. An unavailability always counts, whenever it was reported (BK8-26-001-A 2.5). [Settlement](@/docs/settlement.md)"
+[[extra.faq]]
+q = "What does the grid operator pay for balancing in the forecast model?"
+a = "From 1 January 2027, per quarter hour: the lost energy in MWh times a mixed price of 72.5 % ID-AEP and 27.5 % reBAP, plus 1.35 €/MWh overhead. At negative prices the plant operator pays (BK8-26-001-A). [Balancing](@/docs/balancing.md)"
+[[extra.faq]]
 q = "How is lost energy rounded?"
 a = "BilAReM names no precision. bilarem rounds each quarter hour once, to 3 decimals of kWh, half away from zero, the precision of the market's metering series; the total sums the rounded values."
 [[extra.faq]]

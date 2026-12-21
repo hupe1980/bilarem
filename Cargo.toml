@@ -5,7 +5,7 @@ edition = "2024"
 # MSRV: the oldest rustc the whole suite passes on (CI `msrv` job reads this line).
 # Floor: edition 2024 and jiff 1.1 need 1.85.
 rust-version = "1.85"
-description = "Redispatch 2.0 settlement for Rust after BilAReM (BNetzA BK6-23-241): lost energy (Ausfallarbeit), comparison windows, Wind-Bin, methods, balancing models and deadlines, exact and cited"
+description = "Redispatch 2.0 settlement for Rust after BilAReM (BNetzA BK6-23-241) and BK8-26-001-A: lost energy (Ausfallarbeit), comparison windows, Wind-Bin, methods, deadlines and the forecast-model reimbursement, exact and cited"
 documentation = "https://docs.rs/bilarem"
 homepage = "https://hupe1980.github.io/bilarem"
 repository = "https://github.com/hupe1980/bilarem"

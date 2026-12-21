@@ -14,6 +14,9 @@
 //! | Planwertmodell / Prognosemodell | | [`BalancingModel`](crate::balancing::BalancingModel) |
 //! | Zuordnungsmitteilung | | [`AssignmentNotice`](crate::balancing::AssignmentNotice) |
 //! | finanzieller Korrekturbetrag | `Korr_fin,i` | [`financial_correction`](crate::balancing::financial_correction) |
+//! | Aufwendungsersatz (BK8-26-001-A) | | [`reimbursement`](crate::balancing::reimbursement) |
+//! | Mischpreis: ID-AEP, reBAP | | [`Prices`](crate::balancing::Prices) |
+//! | Overheadkosten-Pauschale | | [`OVERHEAD_EUR_MWH`](crate::balancing::OVERHEAD_EUR_MWH) |
 //! | Abrechnungsvariante | | [`Method`](crate::method::Method) |
 //! | Spitzabrechnung / vereinfachte Spitzabrechnung / Pauschal-Abrechnung | | `Method::{Exact, Simplified, FlatRate}` |
 //! | Wind-Bin-Verfahren | `KF_Bin` | [`Method::WindBin`](crate::method::Method::WindBin), [`wind::bin`](crate::wind::bin) |
@@ -28,7 +31,7 @@
 //! | zertifizierte Leistungskennlinie | `P_zertLK` | [`wind::CertifiedCurve`](crate::wind::CertifiedCurve) |
 //! | Leistungsfaktor / Verlustfaktor | `KF_LBin` / `KF_V` | [`bin::Factors`](crate::wind::bin::Factors) / [`bin::loss_factor`](crate::wind::bin::loss_factor) |
 //! | Ersatzwerte für einen Bin: Vormonat, Folgemonat, Mittelwert zwölf Monate | | [`bin::Sources`](crate::wind::bin::Sources) |
-//! | marktbedingte Anpassung | `P_mbA,i` | `market_kw`, [`Row::market`](crate::Row::market) |
+//! | marktbedingte Anpassung, Meldung vor Beginn der Viertelstunde | `P_mbA,i` | `market_kw`, [`Row::market`](crate::Row::market), [`Ignored`](crate::settlement::Ignored) |
 //! | beanspruchbare Leistung / Nichtbeanspruchbarkeit | `P_bean,i` | `available_kw`, [`Row::available`](crate::Row::available) |
 //! | Ausgleichszeitraum, Rampe | | [`Measure::with_ramps`](crate::Measure::with_ramps) |
 //! | Wechselrichterleistung | `P_WR` | `inverter_kw` |

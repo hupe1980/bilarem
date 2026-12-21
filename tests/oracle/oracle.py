@@ -1,6 +1,7 @@
 """Independent recomputation of the BilAReM formulas in Python's decimal module.
 
-Written from the text (BK6-23-241, chapter 2.1.3 and 3), not from the Rust code. It draws
+Written from the text (BK6-23-241, chapter 2.1.3 and 3; BK8-26-001-A, Tenorziffer 2),
+not from the Rust code. It draws
 deterministic pseudo-random inputs, computes each formula, and writes `cases.csv`; the
 Rust test `tests/oracle.rs` recomputes every row with bilarem and compares.
 
@@ -172,6 +173,11 @@ def rows():
         lists = [[(b, rng.kw(2)) for b in (near + 1, near, near + 2) if rng.next() % 4 == 0] for _ in range(4)]
         source, kf = bin_chain(speed, *lists)
         yield ["bin_chain", speed, *("|".join(f"{b}:{f}" for b, f in fs) for fs in lists), source, f"{kf:.3f}"]
+    for _ in range(N):
+        lost, id_aep, rebap = rng.kw() - 1000, rng.kw(1000) - 500, rng.kw(4000) - 1000
+        # BK8-26-001-A 2.2, 2.3, 2.6: MWh × (72.5 % ID-AEP + 27.5 % reBAP + 1.35 EUR/MWh), signed
+        v = lost / 1000 * (Decimal("0.725") * id_aep + Decimal("0.275") * rebap + Decimal("1.35"))
+        yield ["reimbursement", str(lost), str(id_aep), str(rebap), "", r3(v)]
 
 
 def render():

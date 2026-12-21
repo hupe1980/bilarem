@@ -61,10 +61,10 @@ fn german_excel_reads_like_english() {
 fn every_column_reads() {
     let rows = rows_from_csv(
         "\u{feff}quarter;actual_kw;partly_measured;restriction;theoretical_kw;irradiance_kw_m2;planned_kw;\
-         limit;instructed_kw;market_kw;market_reported_at;available_kw;available_reported_at;wind_bin_factor\r\n\
+         limit;instructed_kw;market_kw;market_reported_at;available_kw;wind_bin_factor\r\n\
          \r\n\
-         \"2026-07-14T10:00+02:00\";1,5;WAHR;other;2;0,8;3;toleration;;4;14.07.2026 09:05;5;2026-07-14T07:00Z;0,97\r\n\
-         2026-07-14 10:15;;;;;;;reference_profile;7;;;;;\r\n",
+         \"2026-07-14T10:00+02:00\";1,5;WAHR;other;2;0,8;3;toleration;;4;14.07.2026 09:05;5;0,97\r\n\
+         2026-07-14 10:15;;;;;;;reference_profile;7;;;;\r\n",
     )
     .unwrap();
     let at = |s: &str| s.parse().unwrap();
@@ -81,7 +81,7 @@ fn every_column_reads() {
                 planned_kw: Some(dec!(3)),
                 limit: Some(Limit::Toleration { actual_kw: dec!(1.5) }),
                 market: Some(Reported { kw: dec!(4), reported_at: at("2026-07-14T09:05+02:00") }),
-                available: Some(Reported { kw: dec!(5), reported_at: at("2026-07-14T07:00Z") }),
+                available_kw: Some(dec!(5)),
                 wind_bin_factor: Some(dec!(0.97)),
             },
             Row::new(qh("2026-07-14T10:15+02:00")).limit(Limit::ReferenceProfile { instructed_kw: dec!(7) }),
@@ -201,6 +201,23 @@ fn sr_003_every_problem_by_place_without_the_text() {
     assert!(text.ends_with("Remedy: fix the fields listed: the header names the columns; numbers have a decimal point, or a decimal comma in a semicolon file, and no thousands separator"));
 }
 
+/// 011-bk8-final-text/SR-002: the old report-time column is refused with the reason.
+#[test]
+fn sr_002_an_unavailability_report_time_column_is_refused() {
+    let found = problems(rows_from_csv(
+        "quarter,available_kw,available_reported_at\n2026-07-14 10:00,5,2026-07-14 09:00\n",
+    ));
+    assert_eq!(
+        found,
+        [CsvProblem {
+            line: 1,
+            field: 3,
+            column: Some("available_reported_at"),
+            problem: "an unavailability counts whenever it was reported (BK8-26-001-A 2.5): drop the column",
+        }]
+    );
+}
+
 #[test]
 fn at_most_100_problems() {
     let text: String =
@@ -308,5 +325,16 @@ mod json {
         assert!(serde_json::from_str::<Row>(row).is_err(), "the old field name is refused, not ignored");
         let measure = CASE.replace("\"direction\"", "\"ramp\": 1, \"direction\"");
         assert!(serde_json::from_str::<Case>(&measure).is_err());
+    }
+
+    /// 011-bk8-final-text/SR-002: an unavailability carries no report time.
+    #[test]
+    fn sr_002_an_unavailability_with_a_report_time_is_refused_in_json() {
+        let old = r#"{"quarter":"2026-07-14T10:00+02:00","available":{"kw":"5","reported_at":"2026-07-14T07:00Z"}}"#;
+        let err = serde_json::from_str::<Row>(old).unwrap_err().to_string();
+        assert!(err.contains("unknown field `available`"), "{err}");
+        let row: Row =
+            serde_json::from_str(r#"{"quarter":"2026-07-14T10:00+02:00","available_kw":"5"}"#).unwrap();
+        assert_eq!(row.available_kw, Some(dec!(5)));
     }
 }

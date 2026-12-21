@@ -57,6 +57,8 @@ assert not comparison.clearing_threshold_reached  # 37.5 kWh: below 100 kWh
   it) and come out as `Decimal`; instants come out as `datetime` in UTC.
 - **pandas and polars** without a dependency: pass a data frame as rows or as their
   values, and `pandas.DataFrame(settlement.records())` gives one row per quarter hour.
+- **Reimbursement** in the forecast model (BK8-26-001-A):
+  `bilarem.reimbursement(quarter, kwh, id_aep=…, rebap=…)`, exact and signed.
 - **Errors explain.** `bilarem.Error` names the chapter and the remedy;
   `bilarem.CsvError` lists every problem of a file by line and column.
 - **Typed and free-threaded.** Stubs for mypy and pyright; wheels for CPython 3.11 and

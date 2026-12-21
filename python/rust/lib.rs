@@ -55,6 +55,30 @@ fn compare(
     bilarem::compare(&settlement.get().0, &theirs).map(Comparison).map_err(|e| error(py, &e))
 }
 
+/// The reimbursement of one quarter hour in the forecast model (BK8-26-001-A 2), €:
+/// `lost_kwh` ÷ 1000 × (72.5 % ID-AEP + 27.5 % reBAP + 1.35 €/MWh), signed, unrounded.
+#[pyfunction]
+#[pyo3(signature = (quarter, lost_kwh, *, id_aep, rebap))]
+fn reimbursement<'py>(
+    py: Python<'py>,
+    quarter: &Bound<'py, PyAny>,
+    lost_kwh: &Bound<'py, PyAny>,
+    id_aep: &Bound<'py, PyAny>,
+    rebap: &Bound<'py, PyAny>,
+) -> PyResult<Bound<'py, PyAny>> {
+    let read = |v: &Bound<'py, PyAny>, place: &str| -> PyResult<Decimal> {
+        serde_json::from_value(to_json(v)?).map_err(|e| shape(place, &e))
+    };
+    let quarter: QuarterHour = serde_json::from_value(to_json(quarter)?).map_err(|e| shape("quarter", &e))?;
+    let prices = bilarem::balancing::Prices {
+        id_aep_eur_mwh: read(id_aep, "id_aep")?,
+        rebap_eur_mwh: read(rebap, "rebap")?,
+    };
+    let eur = bilarem::balancing::reimbursement(quarter, read(lost_kwh, "lost_kwh")?, prices)
+        .map_err(|e| error(py, &e))?;
+    decimal(py, eur)
+}
+
 /// The lost energy of one TR for one measure.
 #[pyclass(frozen, eq, module = "bilarem")]
 #[derive(PartialEq)]
@@ -669,6 +693,7 @@ fn python_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("CLEARING_THRESHOLD_KWH", decimal(py, CLEARING_THRESHOLD_KWH)?)?;
     m.add_function(wrap_pyfunction!(settle, m)?)?;
     m.add_function(wrap_pyfunction!(compare, m)?)?;
+    m.add_function(wrap_pyfunction!(reimbursement, m)?)?;
     m.add_class::<Settlement>()?;
     m.add_class::<Quarter>()?;
     m.add_class::<Comparison>()?;

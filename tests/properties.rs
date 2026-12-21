@@ -43,6 +43,9 @@ proptest! {
         let _ = split::pro_rata(a, SplitKey::InstalledCapacity, &[b, c, d]);
         let _ = overbuild::cap(&[Part { lost_kwh: a, installed_kw: b }, Part { lost_kwh: c, installed_kw: d }], b, c);
         let _ = bilarem::balancing::financial_correction(a, b, c);
+        // 011-bk8-final-text/SR-004
+        let q = "2027-06-01T10:00+02:00".parse().unwrap();
+        let _ = bilarem::balancing::reimbursement(q, a, bilarem::balancing::Prices { id_aep_eur_mwh: b, rebap_eur_mwh: c });
         let _ = bilarem::wind::bin::loss_factor(a, b);
         let _ = round_kwh(a);
     }
@@ -133,7 +136,7 @@ prop_compose! {
         at in 0usize..24, actual in opt(any_dec()), fully in any::<bool>(), restricted in any::<bool>(),
         theo in opt(any_dec()), irr in opt(any_dec()), plan in opt(any_dec()), lim in opt(any_dec()),
         market in opt(any_dec()), avail in opt(any_dec()), factor in opt(any_dec()),
-        market_at in 0usize..24, avail_at in 0usize..24,
+        market_at in 0usize..24,
     ) -> Row {
         let at_quarter = |i: usize| grid().into_iter().nth(i).unwrap().start();
         let q = grid().into_iter().nth(at).unwrap();
@@ -143,7 +146,7 @@ prop_compose! {
             theoretical_kw: theo, irradiance_kw_m2: irr, planned_kw: plan,
             limit: lim.map(|kw| Limit::Toleration { actual_kw: kw }),
             market: market.map(|kw| Reported { kw, reported_at: at_quarter(market_at) }),
-            available: avail.map(|kw| Reported { kw, reported_at: at_quarter(avail_at) }),
+            available_kw: avail,
             wind_bin_factor: factor,
         }
     }
@@ -166,8 +169,8 @@ proptest! {
     #![proptest_config(ProptestConfig::with_cases(10_000))]
 
     /// 002-measure-settlement/SR-002 and SC-003: no row set panics; a settlement's total
-    /// is the sum of its rounded quarter hours. 004-ramps-and-reports/SR-003: the rows
-    /// carry random report times.
+    /// is the sum of its rounded quarter hours. 004-ramps-and-reports/SR-003 and
+    /// 011-bk8-final-text/SR-004: the rows carry random report times.
     #[test]
     fn settle_never_panics_and_totals_the_rounded_values(
         rows in proptest::collection::vec(any_row(), 0..40), plant in any_plant(), method in any_method(),
@@ -176,6 +179,11 @@ proptest! {
         let m = the_measure(if positive { Direction::Positive } else { Direction::Negative });
         if let Ok(s) = settle(&m, &plant, method, &rows) {
             prop_assert_eq!(s.quarters().len(), 4);
+            // 011-bk8-final-text/SR-001: only a market adjustment reported at or after the
+            // start of its quarter hour is left out.
+            for i in s.ignored() {
+                prop_assert!(i.value.reported_at >= i.quarter.start());
+            }
             prop_assert_eq!(s.total_kwh(), s.quarters().iter().map(|q| q.rounded_kwh()).sum::<Decimal>());
             let theirs: Vec<(QuarterHour, Decimal)> =
                 theirs.into_iter().map(|(i, v)| (grid().into_iter().nth(i).unwrap(), v)).collect();

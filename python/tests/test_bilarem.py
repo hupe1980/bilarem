@@ -278,6 +278,22 @@ def test_errors_name_the_chapter_and_the_remedy() -> None:
     )
 
 
+def test_the_reimbursement_is_exact_signed_and_dated() -> None:
+    """011-bk8-final-text/SR-003: BK8-26-001-A 2, from 01.01.2027 to 31.12.2031."""
+    berlin = ZoneInfo("Europe/Berlin")
+    q = datetime(2027, 3, 1, 10, tzinfo=berlin)
+    assert bilarem.reimbursement(q, Decimal(1000), id_aep=80, rebap=120) == Decimal("92.35")
+    assert bilarem.reimbursement(q, 1000, id_aep=-200, rebap=-100) == Decimal("-171.15")
+    with pytest.raises(bilarem.Error) as late:
+        bilarem.reimbursement(
+            datetime(2026, 12, 31, 23, 45, tzinfo=berlin), 1000, id_aep=80, rebap=120
+        )
+    assert late.value.chapter == "BK8-26-001-A 2"
+    assert "Mitteilung Nr. 12" in str(late.value.remedy)
+    with pytest.raises(TypeError):
+        bilarem.reimbursement(q, 1000, 80, 120)  # type: ignore[call-arg]
+
+
 def test_settlements_run_in_parallel_threads(ours: bilarem.Settlement) -> None:
     # 008-free-threaded-python/SR-001: on 3.14t and 3.15t these threads run at once.
     with ThreadPoolExecutor(8) as pool:

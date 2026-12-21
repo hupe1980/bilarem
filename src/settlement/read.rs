@@ -51,7 +51,8 @@ impl fmt::Display for CsvProblem {
 /// | `restriction` | `redispatch`, `market_adjustment`, `unavailability`, `other` |
 /// | `limit` | `request` (reads `actual_kw` and `instructed_kw`), `toleration` (`actual_kw`), `reference_profile` (`instructed_kw`) |
 /// | `instructed_kw` | the instruction's `P_max` or `P_min` |
-/// | `market_kw` with `market_reported_at`, `available_kw` with `available_reported_at` | `P_mbA`, `P_bean` and when they were reported |
+/// | `market_kw` with `market_reported_at` | `P_mbA` and when it was reported |
+/// | `available_kw` | `P_bean`; it counts whenever it was reported, so it has no time |
 ///
 /// Every column but `quarter` is optional and an empty field is no value. The separator
 /// is `;` if the header has one, else `,`; in a `;` file numbers take a decimal comma,
@@ -90,6 +91,15 @@ pub fn rows_from_csv(text: &str) -> Result<Vec<Row>> {
                 problems.push(header_line, field, Some(c.name()), "column given twice")
             }
             Some(&c) => columns.push(c),
+            None if name.eq_ignore_ascii_case("available_reported_at") => {
+                problems.push(
+                    header_line,
+                    field,
+                    Some("available_reported_at"),
+                    "an unavailability counts whenever it was reported (BK8-26-001-A 2.5): drop the column",
+                );
+                columns.push(Col::Unknown);
+            }
             None => {
                 problems.push(
                     header_line,
@@ -309,13 +319,12 @@ enum Col {
     MarketKw,
     MarketReportedAt,
     AvailableKw,
-    AvailableReportedAt,
     WindBinFactor,
     Unknown,
 }
 
 impl Col {
-    const ALL: [Self; 14] = [
+    const ALL: [Self; 13] = [
         Self::Quarter,
         Self::ActualKw,
         Self::PartlyMeasured,
@@ -328,7 +337,6 @@ impl Col {
         Self::MarketKw,
         Self::MarketReportedAt,
         Self::AvailableKw,
-        Self::AvailableReportedAt,
         Self::WindBinFactor,
     ];
 
@@ -346,7 +354,6 @@ impl Col {
             Self::MarketKw => "market_kw",
             Self::MarketReportedAt => "market_reported_at",
             Self::AvailableKw => "available_kw",
-            Self::AvailableReportedAt => "available_reported_at",
             Self::WindBinFactor => "wind_bin_factor",
             Self::Unknown => "",
         }
@@ -369,7 +376,7 @@ struct Cells {
     limit: Option<(usize, &'static str)>,
     instructed: Option<(usize, Decimal)>,
     market: Pair,
-    available: Pair,
+    available: Option<Decimal>,
     wind_bin: Option<Decimal>,
 }
 
@@ -398,21 +405,18 @@ fn read_row(line: usize, text: &str, sep: char, columns: &[Col], problems: &mut 
             Col::IrradianceKwM2 => num(&mut c.irradiance),
             Col::PlannedKw => num(&mut c.planned),
             Col::WindBinFactor => num(&mut c.wind_bin),
-            Col::InstructedKw | Col::MarketKw | Col::AvailableKw => {
+            Col::AvailableKw => num(&mut c.available),
+            Col::InstructedKw | Col::MarketKw => {
                 let mut v = None;
                 num(&mut v);
                 let v = v.map(|v| (field, v));
                 match col {
                     Col::InstructedKw => c.instructed = v,
-                    Col::MarketKw => c.market.0 = v,
-                    _ => c.available.0 = v,
+                    _ => c.market.0 = v,
                 }
             }
-            Col::MarketReportedAt | Col::AvailableReportedAt => match read_instant(value) {
-                Ok(t) => {
-                    let t = t.map(|t| (field, t));
-                    if col == Col::MarketReportedAt { c.market.1 = t } else { c.available.1 = t }
-                }
+            Col::MarketReportedAt => match read_instant(value) {
+                Ok(t) => c.market.1 = t.map(|t| (field, t)),
                 Err(p) => problems.push(line, field, Some(col.name()), p),
             },
             Col::PartlyMeasured => match value.to_ascii_lowercase().as_str() {
@@ -462,7 +466,6 @@ fn read_row(line: usize, text: &str, sep: char, columns: &[Col], problems: &mut 
     }
     let limit = build_limit(line, &c, problems);
     let market = reported(line, c.market, "market_kw", "market_reported_at", problems);
-    let available = reported(line, c.available, "available_kw", "available_reported_at", problems);
     if let Some(found) = problems.0.get_mut(before..) {
         found.sort_by_key(|p| p.field);
     }
@@ -478,7 +481,7 @@ fn read_row(line: usize, text: &str, sep: char, columns: &[Col], problems: &mut 
     row.planned_kw = c.planned;
     row.limit = limit;
     row.market = market;
-    row.available = available;
+    row.available_kw = c.available;
     row.wind_bin_factor = c.wind_bin;
     Some(row)
 }

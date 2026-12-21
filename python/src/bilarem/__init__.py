@@ -11,6 +11,7 @@ from ._native import (
     Settlement,
     __version__,
     compare,
+    reimbursement,
     settle,
 )
 
@@ -25,5 +26,6 @@ __all__ = [
     "Settlement",
     "__version__",
     "compare",
+    "reimbursement",
     "settle",
 ]

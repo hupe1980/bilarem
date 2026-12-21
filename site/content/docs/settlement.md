@@ -43,7 +43,8 @@ have:
 | `irradiance(kw_m2)` | `G_i` | solar exact and simplified: inside, and for day candidates |
 | `planned(kw)` | `P_plan,i` | non-fluctuating exact: inside |
 | `limit(Limit)` | how `P_lim,i` is set | every method: inside |
-| `market(kw, reported_at)`, `available(kw, reported_at)` | `P_mbA,i`, `P_bean,i`, and when the grid operator received them | optional bounds; only if reported before the measure began |
+| `market(kw, reported_at)` | `P_mbA,i`, and when the grid operator received it | optional bound; only in quarter hours that begin after the report |
+| `available(kw)` | `P_bean,i` | optional bound; always |
 | `wind_bin_factor(f)` | `KF_Bin` | Wind-Bin: inside |
 
 Outside the measure a missing value only means the row is not a candidate. Inside it, a
@@ -107,17 +108,21 @@ the ramps. A ramp the plant would have run anyway costs nothing: the formula giv
 
 ## Late reports
 
-A market adjustment or unavailability counts only if it reached the grid operator before
-the measure began (`measure.instructed_start()`), so each is set with the time it was
-reported. A later one is not applied: the energy stays lost energy, `settlement.ignored()`
-lists it, and the trace prints it:
+A market adjustment counts in a quarter hour only if it reached the grid operator before
+that quarter hour began; so it is set with the time it was reported. Each quarter hour is
+judged on its own, not by when the measure began. Where it does not count, the energy
+stays lost energy, `settlement.ignored()` lists the quarter hour, and the trace prints it:
 
 ```text
-Not applied, reported after the measure began: P_mbA 1000 kW in 2026-07-14 10:15+02:00, reported 2026-07-14 10:15:00+02:00
+Not applied, reported after the quarter hour began: P_mbA 1000 kW in 2026-07-14 10:30+02:00, reported 2026-07-14 10:30:00+02:00
 ```
 
-The cut-off comes from the BK8-26-001-A draft (2.5) and the Rahmendokument (6.1.5), both
-drafts; bilarem applies it in both balancing models.
+An unavailability always counts, whenever and whether it was reported: it has no time.
+
+Both rules are BK8-26-001-A 2.5 (10.12.2026): "Marktbedingte Abregelungen werden dabei nur
+berücksichtigt, sofern sie vor Beginn der betroffenen Viertelstunde an den Netzbetreiber
+gemeldet wurden." bilarem applies them in both balancing models
+([readings](@/docs/readings.md)).
 
 ## Which method
 

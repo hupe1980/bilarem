@@ -50,7 +50,7 @@ quarter;actual_kw;restriction;theoretical_kw;limit;instructed_kw
 | `limit` | `request` (reads `actual_kw`, `instructed_kw`), `toleration` (`actual_kw`), `reference_profile` (`instructed_kw`) |
 | `instructed_kw` | the instruction's `P_max` or `P_min` |
 | `market_kw`, `market_reported_at` | `P_mbA,i` and when it was reported |
-| `available_kw`, `available_reported_at` | `P_bean,i` and when it was reported |
+| `available_kw` | `P_bean,i`; it counts whenever it was reported, so it has no time |
 
 Only `quarter` is required; leave out the columns you do not have. Semicolons with
 decimal commas, as German Excel saves "CSV (Trennzeichen-getrennt)", or commas with

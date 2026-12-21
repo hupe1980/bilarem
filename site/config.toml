@@ -25,7 +25,7 @@ pypi = "https://pypi.org/project/bilarem/"
 api_docs = "https://docs.rs/bilarem"
 author = "hupe1980"
 groups = ["Start", "Concepts", "Rules", "Process", "Reference"]
-keywords = "Redispatch 2.0, BilAReM, Ausfallarbeit, BK6-23-241, Bundesnetzagentur, lost energy, curtailment, settlement, Rust, Python, pandas, wind, solar, Netzbetreiber"
+keywords = "Redispatch 2.0, BilAReM, Ausfallarbeit, BK6-23-241, BK8-26-001-A, Aufwendungsersatz, Mischpreis, Bundesnetzagentur, lost energy, curtailment, settlement, Rust, Python, pandas, wind, solar, Netzbetreiber"
 
 [link_checker]
 # Links into the repository tree resolve only after merge.

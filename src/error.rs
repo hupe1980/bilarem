@@ -12,66 +12,91 @@ use crate::settlement::{CsvProblem, Issue};
 use crate::time::QuarterHour;
 use crate::wind::bin::Bin;
 
-/// A chapter of BilAReM (BNetzA BK6-23-241, Anlage), e.g. `3.2.2.1`.
+/// A chapter of BilAReM (BNetzA BK6-23-241, Anlage), e.g. `3.2.2.1`, or of BK8-26-001-A,
+/// the decision on the reimbursement in the forecast model.
 ///
-/// Displays as `BilAReM 3.2.2.1`.
+/// Displays as `BilAReM 3.2.2.1` or `BK8-26-001-A 2.2`; serializes as `3.2.2.1` or
+/// `BK8-26-001-A 2.2`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize))]
-#[cfg_attr(feature = "serde", serde(transparent))]
-pub struct Chapter(&'static str);
+pub struct Chapter {
+    decision: &'static str,
+    section: &'static str,
+}
+
+const BILAREM: &str = "BilAReM";
 
 impl Chapter {
+    const fn bilarem(section: &'static str) -> Self {
+        Self { decision: BILAREM, section }
+    }
+
     /// 1: definitions.
-    pub const DEFINITIONS: Self = Self("1");
+    pub const DEFINITIONS: Self = Self::bilarem("1");
     /// 2.1.3: financial correction in the planned-value model.
-    pub const FINANCIAL_CORRECTION: Self = Self("2.1.3");
+    pub const FINANCIAL_CORRECTION: Self = Self::bilarem("2.1.3");
     /// 2.3.2: assignment to the planned-value model.
-    pub const ASSIGNMENT: Self = Self("2.3.2");
+    pub const ASSIGNMENT: Self = Self::bilarem("2.3.2");
     /// 3: lost energy; split of market-location values onto TRs.
-    pub const LOST_ENERGY: Self = Self("3");
+    pub const LOST_ENERGY: Self = Self::bilarem("3");
     /// 3.1: value of the power limitation.
-    pub const LIMIT: Self = Self("3.1");
+    pub const LIMIT: Self = Self::bilarem("3.1");
     /// 3.2.1: methods for fluctuating plants.
-    pub const METHODS: Self = Self("3.2.1");
+    pub const METHODS: Self = Self::bilarem("3.2.1");
     /// 3.2.2.1: wind onshore, exact method.
-    pub const WIND_EXACT: Self = Self("3.2.2.1");
+    pub const WIND_EXACT: Self = Self::bilarem("3.2.2.1");
     /// 3.2.2.2: wind onshore, simplified method.
-    pub const WIND_SIMPLIFIED: Self = Self("3.2.2.2");
+    pub const WIND_SIMPLIFIED: Self = Self::bilarem("3.2.2.2");
     /// 3.2.2.3: wind onshore, flat-rate method.
-    pub const WIND_FLAT_RATE: Self = Self("3.2.2.3");
+    pub const WIND_FLAT_RATE: Self = Self::bilarem("3.2.2.3");
     /// 3.2.3.1: wind offshore, methods and the Wind-Bin election.
-    pub const OFFSHORE: Self = Self("3.2.3.1");
+    pub const OFFSHORE: Self = Self::bilarem("3.2.3.1");
     /// 3.2.3.2: Wind-Bin method.
-    pub const WIND_BIN: Self = Self("3.2.3.2");
+    pub const WIND_BIN: Self = Self::bilarem("3.2.3.2");
     /// 3.2.4.1: solar, exact method.
-    pub const SOLAR_EXACT: Self = Self("3.2.4.1");
+    pub const SOLAR_EXACT: Self = Self::bilarem("3.2.4.1");
     /// 3.2.4.2: solar, simplified method.
-    pub const SOLAR_SIMPLIFIED: Self = Self("3.2.4.2");
+    pub const SOLAR_SIMPLIFIED: Self = Self::bilarem("3.2.4.2");
     /// 3.2.4.3: solar, flat-rate method.
-    pub const SOLAR_FLAT_RATE: Self = Self("3.2.4.3");
+    pub const SOLAR_FLAT_RATE: Self = Self::bilarem("3.2.4.3");
     /// 3.3: non-fluctuating plants, methods.
-    pub const NON_FLUCTUATING: Self = Self("3.3");
+    pub const NON_FLUCTUATING: Self = Self::bilarem("3.3");
     /// 3.3.1: non-fluctuating plants, exact method.
-    pub const DISPATCHABLE_EXACT: Self = Self("3.3.1");
+    pub const DISPATCHABLE_EXACT: Self = Self::bilarem("3.3.1");
     /// 3.3.2: non-fluctuating plants, flat-rate method.
-    pub const DISPATCHABLE_FLAT_RATE: Self = Self("3.3.2");
+    pub const DISPATCHABLE_FLAT_RATE: Self = Self::bilarem("3.3.2");
     /// 3.4: overbuilt connections.
-    pub const OVERBUILD: Self = Self("3.4");
+    pub const OVERBUILD: Self = Self::bilarem("3.4");
     /// 6.3.1: pre-information in the forecast model.
-    pub const PRE_INFORMATION: Self = Self("6.3.1");
+    pub const PRE_INFORMATION: Self = Self::bilarem("6.3.1");
     /// 6.4.3: end of the reconciliation of lost energy.
-    pub const RECONCILIATION: Self = Self("6.4.3");
+    pub const RECONCILIATION: Self = Self::bilarem("6.4.3");
+
+    /// BK8-26-001-A 2.2–2.6: reimbursement of the missing balancing in the forecast model.
+    pub const REIMBURSEMENT: Self = Self { decision: "BK8-26-001-A", section: "2" };
 
     /// The section number, e.g. `"3.2.2.1"`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
-        self.0
+        self.section
+    }
+
+    /// The decision: `"BilAReM"` or `"BK8-26-001-A"`.
+    #[must_use]
+    pub const fn decision(self) -> &'static str {
+        self.decision
     }
 }
 
 impl fmt::Display for Chapter {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "BilAReM {}", self.0)
+        write!(f, "{} {}", self.decision, self.section)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for Chapter {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> core::result::Result<S::Ok, S::Error> {
+        if self.decision == BILAREM { s.serialize_str(self.section) } else { s.collect_str(self) }
     }
 }
 
@@ -216,6 +241,12 @@ pub enum Error {
         /// The day asked about.
         date: Date,
     },
+    /// A day outside BK8-26-001-A, the reimbursement in the forecast model
+    /// (01.01.2027–31.12.2031).
+    ReimbursementNotInForce {
+        /// The day asked about.
+        date: Date,
+    },
     /// A method the text does not admit for this TR on this day.
     MethodNotAdmissible {
         /// The method.
@@ -342,6 +373,7 @@ impl Error {
             }
             Self::SubstituteBeforeDeadline { .. } | Self::WeatherDataLate { .. } => Chapter::METHODS,
             Self::NoWeights => Chapter::LOST_ENERGY,
+            Self::ReimbursementNotInForce { .. } => Chapter::REIMBURSEMENT,
             Self::NotOneLocation { .. } => Chapter::OVERBUILD,
             Self::MisalignedQuarterHour { .. }
             | Self::TimeOutOfRange
@@ -406,6 +438,10 @@ impl Error {
                 "E_Einsp must be below ΣE_WEA, both over twelve months of complete SCADA pairs"
             }
             Self::BeforeBilarem { .. } => "measures before 01.07.2026 are settled under BK6-20-059",
+            Self::ReimbursementNotInForce { .. } => {
+                "before 01.01.2027 BK6 and BK8 Mitteilung Nr. 12 applies; from 01.01.2032 the grid \
+                 operator balances (§ 14 Abs. 1 S. 3 EnWG)"
+            }
             Self::MethodNotAdmissible { .. } => {
                 "settle with the method that applies, or elect an admissible one"
             }
@@ -506,6 +542,10 @@ impl Error {
             Self::BeforeBilarem { date } => {
                 write!(f, "{date} is before BilAReM chapter 3 applies (01.07.2026)")
             }
+            Self::ReimbursementNotInForce { date } => write!(
+                f,
+                "{date} is outside the reimbursement (Aufwendungsersatz) of 01.01.2027 to 31.12.2031"
+            ),
             Self::MethodNotAdmissible { method, date, reason, alternative } => {
                 write!(f, "{method} is not admissible on {date}: {reason}")?;
                 match alternative {

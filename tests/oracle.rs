@@ -89,6 +89,15 @@ fn bilarem_agrees_with_the_oracle_on_every_case() {
                 n += 1;
                 continue;
             }
+            "reimbursement" => {
+                let prices =
+                    bilarem::balancing::Prices { id_aep_eur_mwh: d(args[1]), rebap_eur_mwh: d(args[2]) };
+                let q = "2027-06-01T10:00+02:00".parse().unwrap();
+                let v = bilarem::balancing::reimbursement(q, d(args[0]), prices).unwrap();
+                assert_eq!(round_kwh(v), expected, "{line}");
+                n += 1;
+                continue;
+            }
             "bin_factor" => {
                 let powers: Vec<Decimal> = args[0].split('|').map(d).collect();
                 let factor = bin::power_factor(&powers, args[1].parse().unwrap(), d(args[2]));
@@ -125,5 +134,5 @@ fn bilarem_agrees_with_the_oracle_on_every_case() {
         }
         n += 1;
     }
-    assert_eq!(n, 3600);
+    assert_eq!(n, 4000);
 }

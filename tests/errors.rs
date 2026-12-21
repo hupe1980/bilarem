@@ -26,6 +26,7 @@ fn samples() -> Vec<Error> {
         Error::BinUnderfilled { samples: 2, minutes: 20 },
         Error::LossFactorOutOfRange { value: dec!(1) },
         Error::BeforeBilarem { date: date(2026, 6, 30) },
+        Error::ReimbursementNotInForce { date: date(2026, 12, 31) },
         Error::NotFirstOfMonth { date: date(2027, 3, 2) },
         Error::NotEffectiveDate { date: date(2027, 5, 1), next: date(2027, 7, 1) },
         Error::NoticeTooShort { effective_on: date(2027, 1, 1), earliest: date(2027, 4, 1) },

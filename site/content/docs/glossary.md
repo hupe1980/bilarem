@@ -43,7 +43,7 @@ searching for *Ausfallarbeit* finds `QuarterResult`.
 | Einstrahlleistung | `G_i` | `irradiance_kw_m2` |
 | Wechselrichterleistung | `P_WR` | `inverter_kw` |
 | Anlagenfaktor | `AF` | `solar::plant_factor` |
-| marktbedingte Anpassung | `P_mbA,i` | `market_kw`, `Row::market` |
+| marktbedingte Anpassung, Meldung vor Beginn der Viertelstunde | `P_mbA,i` | `market_kw`, `Row::market`, `settlement::Ignored` |
 | beanspruchbare Leistung | `P_bean,i` | `available_kw`, `Row::available` |
 | Ausgleichszeitraum, Rampe | | `Measure::with_ramps` |
 | Nennleistung, installierte Leistung | `P_nenn`, `P_inst` | `rated_kw`, `installed_kw` |
@@ -53,6 +53,9 @@ searching for *Ausfallarbeit* finds `QuarterResult`.
 | Überbauung, Anschlussleistung, Netzlokation | `P_anschl` | `overbuild::cap`, `settle_location` |
 | Referenzertrag, Standortertrag | | `split::SplitKey` |
 | finanzieller Korrekturbetrag | `Korr_fin,i` | `balancing::financial_correction` |
+| Aufwendungsersatz (BK8-26-001-A) | | `balancing::reimbursement` |
+| Mischpreis: ID-AEP, reBAP | | `balancing::Prices` |
+| Overheadkosten-Pauschale | | `balancing::OVERHEAD_EUR_MWH` (1.35 €/MWh) |
 
 ## Methods and process
 

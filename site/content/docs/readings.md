@@ -33,9 +33,8 @@ where they might differ, and why bilarem reads the text as it does.
 | Working day | the market-communication definition (BK6-24-174) | BilAReM does not define it; the Redispatch 2.0 process documents quote that definition |
 | Flat-rate end after metering starts (3.2.1) | three months from the first metered day (§§ 187, 188 BGB), then the next 31 December | "mit einer Frist von drei Monaten zum Ablauf des nächsten 31.12." |
 | Do ramp quarter hours have lost energy? | **yes**, those the measure caused (`Measure::with_ramps`) | chapter 2's balancing period includes "durch die Redispatch-Maßnahme verursachte Rampen", and 2.1.3 needs lost energy "für jede Viertelstunde des Ausgleichszeitraums"; the reasons (p. 26) limit it to ramps the measure caused, which the formula's clamp already handles |
-| Market adjustments and unavailabilities reported after the measure began | **not applied**; the energy stays lost energy | BK8-26-001-A draft, 2.5: counted only "sofern sie vor Beginn der Redispatch-Maßnahme an den Netzbetreiber gemeldet wurden"; Rahmendokument 6.1.5: late data "werden … grundsätzlich nicht herangezogen". BilAReM sets no deadline; both sources are drafts |
-| When does the measure begin, for that cut-off? | the first **instructed** quarter hour, not the first ramp quarter hour | the drafts speak of the measure, which the instruction defines; ramps follow from it |
-| The cut-off in the planned-value model | the same | the BK8 draft covers the forecast model only; no document names another deadline |
+| A market adjustment reported at the start of a quarter hour | **late** for that quarter hour, counts from the next | BK8-26-001-A 2.5: "vor Beginn der betroffenen Viertelstunde"; reasons, Rn. 116: "ab der auf die Meldung folgenden Viertelstunde" |
+| Late reports in the planned-value model, and before 01.01.2027 | the same rule: market adjustments per quarter hour, unavailabilities always | BK8-26-001-A covers the forecast model from 01.01.2027 (Rn. 121, 182). Its reasons ground both rules in BilAReM, which counts both values per quarter hour (Rn. 120), and in causality: an unavailable plant cannot be redispatched (Rn. 117). No text names another rule |
 
 ## Errors in the text
 

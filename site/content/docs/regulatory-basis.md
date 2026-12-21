@@ -1,6 +1,6 @@
 +++
 title = "Regulatory basis"
-description = "The sources behind bilarem: BNetzA decision BK6-23-241 (BilAReM) of 7 May 2026, its dates, scope and chapter structure, and the documents it refers to."
+description = "The sources behind bilarem: BNetzA decisions BK6-23-241 (BilAReM) of 7 May 2026 and BK8-26-001-A of 10 December 2026, their dates, scope and structure, and the documents they refer to."
 weight = 43
 [extra]
 group = "Reference"
@@ -20,6 +20,20 @@ BK6-20-059, -060 and -061.
 | 31 December 2028 | end of the flat-rate method for wind and solar |
 | 1 January 2031 | target: SRs relevant to the transmission grid in the planned-value model |
 | 31 December 2031 | end of the waiver of grid-operator balancing in the forecast model |
+
+## BK8-26-001-A
+
+Ruling chamber 8's decision of **10 December 2026** on the reimbursement of balancing the
+grid operator does not do, in the forecast model of distribution grids. It takes effect
+on **1 January 2027** (Tz. 6) and ends on **31 December 2031**. bilarem takes from it:
+
+| Tz. | Rule | Guide |
+|---|---|---|
+| 2.2–2.4, 2.6 | the reimbursement: mixed price of 72.5 % ID-AEP and 27.5 % reBAP plus 1.35 €/MWh, signed | [Balancing](@/docs/balancing.md) |
+| 2.5 | a market adjustment counts from the quarter hour after its report; an unavailability always | [Settlement](@/docs/settlement.md) |
+
+Its cost recognition for the grid operator (Tz. 3) and publication duty (Tz. 4) are the
+grid operator's regulatory accounts, not part of the settlement.
 
 ## Scope
 
@@ -49,5 +63,6 @@ non-fluctuating. Which plants are in scope is the caller's decision; bilarem's
 - **MSCONS** (EDI@Energy): the metering series carrying lost energy, at most 3 decimals of
   kWh.
 
-The decision and its annex are published by the Bundesnetzagentur. Quotes on this site
-are from the version of 7 May 2026. Nothing here is legal advice.
+The decisions are published by the Bundesnetzagentur. Quotes on this site are from
+BK6-23-241 of 7 May 2026 and BK8-26-001-A of 10 December 2026. Nothing here is legal
+advice.

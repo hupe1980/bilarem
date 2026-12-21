@@ -98,8 +98,8 @@ A clearing also needs a ground. Valid grounds in 6.1.5 include:
 - a wrong plant factor,
 - dispatch information the other side did not have.
 
-Not a ground: weather data, unavailability or market adjustments sent late or not at all.
-Late data are not used for the settlement in the first place.
+Not a ground: weather data or market adjustments sent late or not at all. Late data are
+not used for the settlement in the first place.
 
 bilarem cannot tell the ground from two series of kWh. The binding term of each difference
 points to where to look: `P_0` points to the unrestricted quarter hour, `KF·P_theo` to the
